@@ -18,15 +18,20 @@ jobs:
     strategy:
       matrix:
         # Start Linux jobs last since they are fastest to start and complete, and start 3.15 first,
-        # since it pairs wiht macOS+Windows jobs, and 3.5 and 3.6 last since they only run tests and
-        # don't use venv. 3.4 is not supported on GitHub anymore and 3.5 and 3.6 for x64 isn't
-        # produced for ubuntu 22.04.
+        # since it pairs with the macOS and Windows jobs. Linux uses ubuntu-latest for 3.10+ and
+        # ubuntu-24.04 for 3.8 and 3.9 because those versions have no Ubuntu 26.04 builds.
         python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7, 3.6, 3.5]
         os: [windows-latest, macos-latest, ubuntu-latest]
 
         # Choose test script depending on OS.
         include:
           - os: ubuntu-latest
+            test_script_name: ./misc/actions/test.sh
+          - os: ubuntu-24.04
+            python-version: 3.8
+            test_script_name: ./misc/actions/test.sh
+          - os: ubuntu-24.04
+            python-version: 3.9
             test_script_name: ./misc/actions/test.sh
           - os: macos-latest
             test_script_name: ./misc/actions/test.sh
@@ -77,13 +82,17 @@ jobs:
           - os: windows-latest
             python-version: '3.14'
 
-          # Ignore 3.5, 3.6, and 3.7 on Linux because it isn't compiled for x64 on Ubuntu 22.04.
+          # Ignore 3.5, 3.6, and 3.7 on Linux since 20.04 is retired.
           - os: ubuntu-latest
             python-version: 3.5
           - os: ubuntu-latest
             python-version: 3.6
           - os: ubuntu-latest
             python-version: 3.7
+          - os: ubuntu-latest
+            python-version: 3.8
+          - os: ubuntu-latest
+            python-version: 3.9
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -95,7 +104,7 @@ jobs:
     # The caches need to have the python version included since the
     # "misc/.coverage-requirements.txt" does not have version-pinning.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-      if: startsWith(matrix.os, 'ubuntu-latest')
+      if: startsWith(matrix.os, 'ubuntu')
       with:
         path: ~/.cache/pip
         key: ${{ matrix.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('**/.*-requirements.txt') }}
