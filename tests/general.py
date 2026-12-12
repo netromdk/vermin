@@ -1113,7 +1113,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.processor.mp.Pool = raise_pool
     try:
       (mins, incomp, unique_versions, backports, used_novermin, maybe_anns) = \
-        Processor().process([abspath("vermin")], self.config)
+        Processor().process([abspath("vermin")], self.config, processes=2)
     finally:
       vermin.processor.mp.Pool = orig
     self.assertEqual(mins, [(0, 0), (0, 0)])
@@ -1131,7 +1131,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.processor.mp.Pool = raise_pool
     try:
       with self.assertRaises(RuntimeError):
-        Processor().process([abspath("vermin")], self.config)
+        Processor().process([abspath("vermin")], self.config, processes=2)
     finally:
       vermin.processor.mp.Pool = orig
 
@@ -1143,7 +1143,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.processor.mp.Pool = lambda *_, **__: mock
     try:
       (mins, incomp, unique_versions, backports, used_novermin, maybe_anns) = \
-        Processor().process([abspath("vermin")], self.config)
+        Processor().process([abspath("vermin")], self.config, processes=2)
     finally:
       vermin.processor.mp.Pool = orig
     self.assertEqual(mins, [(0, 0), (0, 0)])
@@ -1161,7 +1161,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.processor.mp.Pool = lambda *_, **__: mock
     try:
       with self.assertRaises(RuntimeError):
-        Processor().process([abspath("vermin")], self.config)
+        Processor().process([abspath("vermin")], self.config, processes=2)
     finally:
       vermin.processor.mp.Pool = orig
     self.assertTrue(mock.close_called)
@@ -1176,7 +1176,7 @@ print('hello')     # print(expr) requires 2+ or 3+
       raise RuntimeError(msg)
     vermin.detection.Pool = raise_pool
     try:
-      paths = detect_paths([abspath("vermin")], config=self.config)
+      paths = detect_paths([abspath("vermin")], config=self.config, processes=2)
     finally:
       vermin.detection.Pool = orig
     self.assertEmpty(paths)
@@ -1189,7 +1189,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.detection.Pool = raise_pool
     try:
       with self.assertRaises(RuntimeError):
-        detect_paths([abspath("vermin")], config=self.config)
+        detect_paths([abspath("vermin")], config=self.config, processes=2)
     finally:
       vermin.detection.Pool = orig
 
@@ -1200,7 +1200,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     mock = _MockPool(imap_raise=RuntimeError(msg))
     vermin.detection.Pool = lambda *_, **__: mock
     try:
-      paths = detect_paths([abspath("vermin")], config=self.config)
+      paths = detect_paths([abspath("vermin")], config=self.config, processes=2)
     finally:
       vermin.detection.Pool = orig
     self.assertEmpty(paths)
@@ -1213,7 +1213,7 @@ print('hello')     # print(expr) requires 2+ or 3+
     vermin.detection.Pool = lambda *_, **__: mock
     try:
       with self.assertRaises(RuntimeError):
-        detect_paths([abspath("vermin")], config=self.config)
+        detect_paths([abspath("vermin")], config=self.config, processes=2)
     finally:
       vermin.detection.Pool = orig
     self.assertTrue(mock.close_called)
