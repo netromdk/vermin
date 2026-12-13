@@ -135,8 +135,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - python-version: '3.0'
+            image: legacy-python:3.0
+            pull-image: python:3.2.6
+            source-version: '3.0.1'
+            source-sha256: '7d5f2feae9035f1d3d9e6bb7f092dbf374d6bb4b25abd0d2d11f13bba1cb04de'
+          - python-version: '3.1'
+            image: legacy-python:3.1
+            pull-image: python:3.2.6
+            source-version: '3.1.5'
+            source-sha256: 'd12dae6d06f52ef6bf1271db4d5b4d14b5dd39813e324314e72b648ef1bc0103'
           - python-version: '3.2'
             image: python:3.2.6
+            pull-image: python:3.2.6
           - python-version: '3.3'
             image: python:3.3.7
           - python-version: '3.4'
@@ -148,14 +159,33 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     # python:3.2.6 is still a schema 1 manifest, which containerd 2.1 no longer supports.
-    - name: Convert Python 3.2 image to schema 2
-      if: matrix.python-version == '3.2'
+    - name: Convert legacy base image to schema 2
+      if: matrix.pull-image
       run: |
         archive=/tmp/python-${{ matrix.python-version }}.tar
         skopeo copy --remove-signatures --format v2s2 \
-          docker://docker.io/library/${{ matrix.image }} \
-          docker-archive:$archive:${{ matrix.image }}
+          docker://docker.io/library/${{ matrix.pull-image }} \
+          docker-archive:$archive:${{ matrix.pull-image }}
         docker load -i "$archive"
+    - name: Download legacy Python source
+      if: matrix.source-version
+      run: |
+        mkdir -p /tmp/legacy-build
+        base=https://www.python.org/ftp/python
+        version=${{ matrix.source-version }}
+        sha=${{ matrix.source-sha256 }}
+        curl -fsSL "${base}/${version}/Python-${version}.tgz" \
+          -o /tmp/legacy-build/python-src.tgz
+        echo "${sha}  /tmp/legacy-build/python-src.tgz" \
+          | sha256sum -c -
+    - name: Build legacy Python image
+      if: matrix.source-version
+      run: |
+        docker build \
+          --build-arg PYTHON_SERIES=${{ matrix.python-version }} \
+          -f misc/docker/legacy-python.Dockerfile \
+          -t ${{ matrix.image }} \
+          /tmp/legacy-build
     - name: Test in Docker
       run: |
         docker run --rm \
