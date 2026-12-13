@@ -28,6 +28,12 @@ else
     source .venv/bin/activate
   fi
 
+  # Coverage's default ctrace is very slow for Python 3.12 in CI. Force it to use the faster sysmon
+  # instead.
+  if [[ $PYTHON_VERSION = 3.12 ]]; then
+    export COVERAGE_CORE="${COVERAGE_CORE:-sysmon}"
+  fi
+
   make test-coverage
 
   # Python 3.7 lacks AST end positions, so much version-gated code and many tests cannot run. The
