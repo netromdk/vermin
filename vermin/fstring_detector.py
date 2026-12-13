@@ -580,7 +580,8 @@ class FStringDetector:
     for child in ast.iter_child_nodes(node):
       if isinstance(child, ast.JoinedStr):
         yield child
-      yield from self._walk_joined_strs(child)  # novermin
+      for found in self._walk_joined_strs(child):  # pylint: disable=use-yield-from
+        yield found
 
   def _has_pep701_backslash(self, node, lines):
     """Whether a FormattedValue expression contains a backslash (PEP 701). Before 3.12, backslashes
