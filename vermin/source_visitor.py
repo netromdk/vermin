@@ -575,58 +575,58 @@ class SourceVisitor(ast.NodeVisitor):
     for directive in self.strftime_directives():
       if directive in STRFTIME_REQS:
         vers = STRFTIME_REQS[directive]
-        mins = self.__add_versions_entity(mins, vers, "strftime directive '{}'".format(directive),
+        mins = self.__add_versions_entity(mins, vers, "strftime directive '{0}'".format(directive),
                                           vvprint=True, entity=directive)
 
     for directive in self.bytes_directives():
       if directive in BYTES_REQS:
         vers = BYTES_REQS[directive]
-        mins = self.__add_versions_entity(mins, vers, "bytes directive '{}'".format(directive),
+        mins = self.__add_versions_entity(mins, vers, "bytes directive '{0}'".format(directive),
                                           vvprint=True, entity=directive)
 
     for typecode in self.array_typecodes():
       if typecode in ARRAY_TYPECODE_REQS:
         vers = ARRAY_TYPECODE_REQS[typecode]
-        mins = self.__add_versions_entity(mins, vers, "array typecode '{}'".format(typecode),
+        mins = self.__add_versions_entity(mins, vers, "array typecode '{0}'".format(typecode),
                                           vvprint=True, entity=typecode)
 
     for name in self.codecs_error_handlers():
       if name in CODECS_ERROR_HANDLERS:
         vers = CODECS_ERROR_HANDLERS[name]
-        mins = self.__add_versions_entity(mins, vers, "codecs error handler name '{}'".format(name),
-                                          vvprint=True, entity=name)
+        mins = self.__add_versions_entity(
+          mins, vers, "codecs error handler name '{0}'".format(name), vvprint=True, entity=name)
 
     for encoding in self.codecs_encodings():
       for (encs, vers) in CODECS_ENCODINGS.items():
         if encoding.lower() in encs:
-          mins = self.__add_versions_entity(mins, vers, "codecs encoding '{}'".format(encoding),
+          mins = self.__add_versions_entity(mins, vers, "codecs encoding '{0}'".format(encoding),
                                             vvprint=True, entity=encoding)
 
     mods = self.modules()
     for mod in mods:
       if mod in self.__s.mod_rules:
         vers = self.__s.mod_rules[mod]
-        mins = self.__add_versions_entity(mins, vers, "'{}' module".format(mod), vvprint=True,
+        mins = self.__add_versions_entity(mins, vers, "'{0}' module".format(mod), vvprint=True,
                                           entity=mod)
 
     mems = self.members()
     for mem in mems:
       if mem in self.__s.mod_mem_reqs_rules:
         vers = self.__s.mod_mem_reqs_rules[mem]
-        mins = self.__add_versions_entity(mins, vers, "'{}' member".format(mem), vvprint=True,
+        mins = self.__add_versions_entity(mins, vers, "'{0}' member".format(mem), vvprint=True,
                                           entity=mem)
 
     kwargs = self.kwargs()
     for fn_kw in kwargs:
       if fn_kw in self.__s.kwargs_reqs_rules:
         vers = self.__s.kwargs_reqs_rules[fn_kw]
-        mins = self.__add_versions_entity(mins, vers, "'{}({})'".format(fn_kw[0], fn_kw[1]),
+        mins = self.__add_versions_entity(mins, vers, "'{0}({1})'".format(fn_kw[0], fn_kw[1]),
                                           vvprint=True, entity=fn_kw)
 
     for user_func_deco in self.user_function_decorators():
       if user_func_deco in DECORATOR_USER_FUNCTIONS:
         vers = DECORATOR_USER_FUNCTIONS[user_func_deco]
-        mins = self.__add_versions_entity(mins, vers, "'{}' user function decorator".
+        mins = self.__add_versions_entity(mins, vers, "'{0}' user function decorator".
                                           format(user_func_deco), vvprint=True,
                                           entity=user_func_deco)
     return mins
@@ -710,11 +710,11 @@ class SourceVisitor(ast.NodeVisitor):
 
   def __add_module(self, module, line=None, col=None):
     if module in self.__s.user_defs:  # pragma: no cover
-      self.__vvvvprint("Ignoring module '{}' because it's user-defined!".format(module))
+      self.__vvvvprint("Ignoring module '{0}' because it's user-defined!".format(module))
       return
 
     if self.__s.config.is_excluded(module):
-      self.__vvprint("Excluding module: {}".format(module))
+      self.__vvprint("Excluding module: {0}".format(module))
       return
 
     if module not in self.__s.modules:
@@ -724,11 +724,11 @@ class SourceVisitor(ast.NodeVisitor):
   def __add_member(self, member, line=None, col=None):
     """Add member if fully-qualified name is known."""
     if member in self.__s.user_defs:
-      self.__vvvvprint("Ignoring member '{}' because it's user-defined!".format(member))
+      self.__vvvvprint("Ignoring member '{0}' because it's user-defined!".format(member))
       return
 
     if self.__s.config.is_excluded(member):
-      self.__vvprint("Excluding member: {}".format(member))
+      self.__vvprint("Excluding member: {0}".format(member))
       return
 
     if member in self.__s.mod_mem_reqs_rules:
@@ -737,11 +737,11 @@ class SourceVisitor(ast.NodeVisitor):
 
   def __add_kwargs(self, function, keyword, line=None, col=None):
     if function in self.__s.user_defs:  # pragma: no cover
-      self.__vvvvprint("Ignoring function '{}' because it's user-defined!".format(function))
+      self.__vvvvprint("Ignoring function '{0}' because it's user-defined!".format(function))
       return False
 
     if self.__s.config.is_excluded_kwarg(function, keyword):
-      self.__vvprint("Excluding kwarg: {}({})".format(function, keyword))
+      self.__vvprint("Excluding kwarg: {0}({1})".format(function, keyword))
       return None
 
     fn_kw = (function, keyword)
@@ -752,12 +752,12 @@ class SourceVisitor(ast.NodeVisitor):
 
   def __add_user_func_deco(self, ufd, line=None, col=None):
     if ufd in self.__s.user_defs:  # pragma: no cover
-      self.__vvvvprint("Ignoring user function decorator '{}' because it's user-defined!".
+      self.__vvvvprint("Ignoring user function decorator '{0}' because it's user-defined!".
                        format(ufd))
       return
 
     if self.__s.config.is_excluded(ufd):  # pragma: no cover
-      self.__vvprint("Excluding user function decorator: {}".format(ufd))
+      self.__vvprint("Excluding user function decorator: {0}".format(ufd))
       return
 
     if ufd in DECORATOR_USER_FUNCTIONS:
@@ -786,7 +786,7 @@ class SourceVisitor(ast.NodeVisitor):
           name = arg.s
         if name is not None:
           if self.__s.config.is_excluded_codecs_error_handler(name):
-            self.__vvprint("Excluding codecs error handler: {}".format(name))
+            self.__vvprint("Excluding codecs error handler: {0}".format(name))
           else:
             self.__s.codecs_error_handlers.append(name)
             self.__add_line_col(name, node.lineno)
@@ -801,7 +801,7 @@ class SourceVisitor(ast.NodeVisitor):
           else:
             continue
           if self.__s.config.is_excluded_codecs_error_handler(name):
-            self.__vvprint("Excluding codecs error handler: {}".format(name))
+            self.__vvprint("Excluding codecs error handler: {0}".format(name))
             continue
           self.__s.codecs_error_handlers.append(name)
           self.__add_line_col(name, node.lineno)
@@ -819,7 +819,7 @@ class SourceVisitor(ast.NodeVisitor):
           else:
             continue
           if self.__s.config.is_excluded_codecs_encoding(name):
-            self.__vvprint("Excluding codecs encoding: {}".format(name))
+            self.__vvprint("Excluding codecs encoding: {0}".format(name))
             continue
           self.__s.codecs_encodings.append(name)
           self.__add_line_col(name, node.lineno)
@@ -834,7 +834,7 @@ class SourceVisitor(ast.NodeVisitor):
             else:
               continue
             if self.__s.config.is_excluded_codecs_encoding(name):
-              self.__vvprint("Excluding codecs encoding: {}".format(name))
+              self.__vvprint("Excluding codecs encoding: {0}".format(name))
               continue
             self.__s.codecs_encodings.append(name)
             self.__add_line_col(name, node.lineno)
@@ -1040,12 +1040,12 @@ class SourceVisitor(ast.NodeVisitor):
     for ud in self.__s.user_defs:
       for i in reverse_range(self.__s.modules):
         if self.__s.modules[i] == ud:  # pragma: no cover
-          self.__vvvvprint("Ignoring module '{}' because it's user-defined!".format(ud))
+          self.__vvvvprint("Ignoring module '{0}' because it's user-defined!".format(ud))
           del self.__s.modules[i]
 
       for i in reverse_range(self.__s.members):
         if self.__s.members[i] == ud:  # pragma: no cover
-          self.__vvvvprint("Ignoring member '{}' because it's user-defined!".format(ud))
+          self.__vvvvprint("Ignoring member '{0}' because it's user-defined!".format(ud))
           del self.__s.members[i]
 
   # Entry point of source visitor.
@@ -1110,7 +1110,7 @@ class SourceVisitor(ast.NodeVisitor):
         pass
       elif name.name is not None:
         self.__s.import_mem_mod[name.name] = node.module
-        comb_name = "{}.{}".format(node.module, name.name)
+        comb_name = "{0}.{1}".format(node.module, name.name)
         line = node.lineno
         col = node.col_offset + from_col
         self.__add_module(comb_name, line, col)
@@ -2103,10 +2103,10 @@ ast.Call(func=ast.Name)."""
       def match(name):
         if self.__s.config.eval_annotations():
           if name in self.__s.user_defs:
-            self.__vvvvprint("Ignoring type '{}' because it's user-defined!".format(name))
+            self.__vvvvprint("Ignoring type '{0}' because it's user-defined!".format(name))
           else:
             self.__s.builtin_generic_type_annotations = True
-            self.__vvprint("builtin generic type annotation ({}[..])".format(name),
+            self.__vvprint("builtin generic type annotation ({0}[..])".format(name),
                            versions=[None, (3, 9)])
         else:
           self.__s.maybe_annotations = True

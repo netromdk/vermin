@@ -20,15 +20,16 @@ class ProcessResult:
     self.maybe_annotations = False
 
   def __repr__(self):
-    return """{} at 0x{:x}
-path={}
-node={}
-mins={}
-text={}
-novermin={}
-bps={}
-maybe_annotations={}""".format(self.__class__.__name__, id(self), self.path, self.node, self.mins,
-                               self.text, self.novermin, self.bps, self.maybe_annotations)
+    return """{0} at 0x{1:x}
+path={2}
+node={3}
+mins={4}
+text={5}
+novermin={6}
+bps={7}
+maybe_annotations={8}""".format(
+      self.__class__.__name__, id(self), self.path, self.node, self.mins, self.text,
+      self.novermin, self.bps, self.maybe_annotations)
 
 class Processor:
   def process(self, paths, config, processes=mp.cpu_count()):
@@ -49,7 +50,7 @@ class Processor:
         if not config.ignore_incomp():
           if len(text) > 0:
             text = "\n  " + text
-          nprint("File with incompatible versions: {}{}".format(path, text), config)
+          nprint("File with incompatible versions: {0}{1}".format(path, text), config)
 
       # Automatically don't use concurrency when only one process is specified to be used.
       def act():
@@ -136,7 +137,7 @@ class Processor:
       res.mins = [(0, 0), (0, 0)]
       res.violation = True
       res.text = config.format()\
-        .format_output_line("{}, {}".format(type(ex), ex), path=path, violation=True)
+        .format_output_line("{0}, {1}".format(type(ex), ex), path=path, violation=True)
 
     visitor = SourceVisitor(config, path, source)
     visitor.set_no_lines(res.novermin)

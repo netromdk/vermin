@@ -93,26 +93,26 @@ class Parser:
       # `print expr` is a Python 2 construct, in v3 it's `print(expr)`.
       # NOTE: This is only triggered when running a python 3 on v2 code!
       if lmsg.find("missing parentheses in call to 'print'") != -1:
-        msg = "info: `{}` requires 2.0".format(text)
+        msg = "info: `{0}` requires 2.0".format(text)
         versions = [(2, 0), None]
         return (None, versions, set(), format_error(msg, versions))
 
       # Type alias statements.
       # NOTE: This is only triggered with Python 3.11 or older.
       if lmsg == "invalid syntax" and TYPE_ALIAS_STMT.match(text) is not None:
-        msg = "info: type alias statement `{}`".format(text)
+        msg = "info: type alias statement `{0}`".format(text)
         versions = [None, (3, 12)]
         return (None, versions, set(), format_error(msg, versions))
 
       # Unary `+` in match literal patterns.
       # NOTE: This is only triggered with Python 3.14 or older.
       if lmsg == "invalid syntax" and UNARY_PLUS_MATCH_PATTERN.search(text) is not None:
-        msg = "info: unary `+` in match literal pattern `{}`".format(text)
+        msg = "info: unary `+` in match literal pattern `{0}`".format(text)
         versions = [None, (3, 15)]
         return (None, versions, set(), format_error(msg, versions))
 
       min_versions = [(0, 0), (0, 0)]
       if config.pessimistic():
         min_versions[sys.version_info.major - 2] = None
-      msg = "error: {}: {}".format(err.msg, text)
+      msg = "error: {0}: {1}".format(err.msg, text)
       return (None, min_versions, set(), format_error(msg, min_versions))

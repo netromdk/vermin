@@ -22,7 +22,7 @@ class SourceState:
 
     if self.parsable and not sys.platform.startswith("win32"):
       for c in (":", "\n"):
-        assert c not in self.path, "Path '{}' cannot contain '{}'".format(self.path, c)
+        assert c not in self.path, "Path '{0}' cannot contain '{1}'".format(self.path, c)
 
     self.is_init_file = os.path.basename(self.path) == "__init__.py"
 

@@ -15,4 +15,4 @@ def vvprint(msg, config):
 def sgr(msg, *codes):
   """Wrap message in ANSI Select Graphic Rendition codes for console styling."""
   codes = ";".join(str(c) for c in codes)
-  return "\033[{}m{}\033[0m".format(codes, msg)
+  return "\033[{0}m{1}\033[0m".format(codes, msg)

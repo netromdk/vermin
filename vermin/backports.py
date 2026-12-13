@@ -33,7 +33,7 @@ BACKPORTS = (
 class Backports:
   @staticmethod
   def str(indent=0, backports=BACKPORTS):
-    return format_title_descs(((mod, ["{} ({})".format(link[0], version_strings(mins))])
+    return format_title_descs(((mod, ["{0} ({1})".format(link[0], version_strings(mins))])
                                for (mod, link, mins) in backports), Backports.modules(), indent)
 
   @staticmethod
