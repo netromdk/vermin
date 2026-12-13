@@ -22,7 +22,7 @@ jobs:
         # since it pairs with the macOS and Windows jobs. Linux uses ubuntu-latest for 3.10+,
         # ubuntu-24.04 for 3.8 and 3.9, and ubuntu-22.04 for 3.7 because those versions have no
         # Ubuntu 26.04 builds.
-        python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7, 3.6, 3.5]
+        python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7]
         os: [windows-latest, macos-latest, ubuntu-latest]
 
         # Choose test script depending on OS.
@@ -46,10 +46,6 @@ jobs:
         exclude:
           # Only test on macOS and Windows with Python 3.15.
           - os: macos-latest
-            python-version: 3.5
-          - os: macos-latest
-            python-version: 3.6
-          - os: macos-latest
             python-version: 3.7
           - os: macos-latest
             python-version: 3.8
@@ -67,10 +63,6 @@ jobs:
             python-version: '3.14'
 
           - os: windows-latest
-            python-version: 3.5
-          - os: windows-latest
-            python-version: 3.6
-          - os: windows-latest
             python-version: 3.7
           - os: windows-latest
             python-version: 3.8
@@ -87,11 +79,8 @@ jobs:
           - os: windows-latest
             python-version: '3.14'
 
-          # Ignore 3.5, 3.6, and 3.7 on Linux since 20.04 is retired.
-          - os: ubuntu-latest
-            python-version: 3.5
-          - os: ubuntu-latest
-            python-version: 3.6
+          # 3.5 and 3.6 are handled by the legacy Docker job. 3.7 uses ubuntu-22.04, and 3.8 and 3.9
+          # use ubuntu-24.04, so exclude them from ubuntu-latest.
           - os: ubuntu-latest
             python-version: 3.7
           - os: ubuntu-latest
@@ -138,6 +127,36 @@ jobs:
         COVERALLS_PARALLEL: true
       run: ${{ matrix.test_script_name }}
 
+  # Use official Docker images for versions that hosted runners no longer provide.
+  test-legacy:
+    name: test-legacy (${{ matrix.python-version }}, docker)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: '3.2'
+            image: python:3.2.6
+          - python-version: '3.3'
+            image: python:3.3.7
+          - python-version: '3.4'
+            image: python:3.4.10
+          - python-version: '3.5'
+            image: python:3.5.10
+          - python-version: '3.6'
+            image: python:3.6.15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Test in Docker
+      run: |
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -e HOME=/tmp \
+          -v "$GITHUB_WORKSPACE:/work" \
+          -w /work \
+          ${{ matrix.image }} \
+          bash misc/actions/test.sh
+
   # Run the test suite with a single CPU to ensure tests do not fail.
   single-cpu:
     name: single-cpu test (3.15, ubuntu-latest)
@@ -163,7 +182,7 @@ jobs:
   finish:
     permissions:
       checks: write  # for coverallsapp/github-action to create new checks
-    needs: [test, single-cpu]
+    needs: [test, test-legacy, single-cpu]
     runs-on: ubuntu-latest
     steps:
     - name: Coveralls Finished
