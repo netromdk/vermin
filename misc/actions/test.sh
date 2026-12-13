@@ -24,15 +24,23 @@ else
 
   make test-coverage
 
-  # Output debug info to be able to troubleshoot in cases when the Coveralls command beneath fails.
-  coveralls debug --service=github-actions
+  # Python 3.7 lacks AST end positions, so much version-gated code and many tests cannot run. The
+  # per-job result is structurally below 95%, so skip the upload even though the report is still
+  # useful.
+  if [[ $PYTHON_VERSION = 3.7 ]]; then
+    coverage report -m
+  else
+    # Output debug info to be able to troubleshoot in cases when the Coveralls command beneath
+    # fails.
+    coveralls debug --service=github-actions
 
-  # Note that it requires COVERALLS_REPO_TOKEN to be set!
-  for i in {1..5}; do
-    coveralls --service=github-actions
-    CODE=$?
-    echo "Coveralls exit code: $CODE"
-    if [ $CODE -eq 0 ]; then break; fi
-    sleep 10
-  done
+    # Note that it requires COVERALLS_REPO_TOKEN to be set!
+    for i in {1..5}; do
+      coveralls --service=github-actions
+      CODE=$?
+      echo "Coveralls exit code: $CODE"
+      if [ $CODE -eq 0 ]; then break; fi
+      sleep 10
+    done
+  fi
 fi
