@@ -448,7 +448,7 @@ class VerminLanguageTests(VerminTest):
     self.assertTrue(visitor.fstrings_pep701())
     self.assertOnlyIn((3, 12), visitor.minimum_versions())
 
-  @VerminTest.skipUnlessVersion(3, 6)
+  @VerminTest.skipUnlessVersion(3, 7)
   def test_await_in_fstring(self):
     # From 3.7, `await` may be used in expressions within f-strings.
     visitor = self.visit("async def f():\n  return f'{await g()}'")
@@ -461,6 +461,8 @@ class VerminLanguageTests(VerminTest):
     self.assertTrue(visitor.fstrings_await())
     self.assertOnlyIn((3, 7), visitor.minimum_versions())
 
+  @VerminTest.skipUnlessVersion(3, 6)
+  def test_await_without_fstring(self):
     visitor = self.visit("async def f():\n  await g()")
     self.assertFalse(visitor.fstrings_await())
     self.assertOnlyIn((3, 5), visitor.minimum_versions())
