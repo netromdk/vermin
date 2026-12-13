@@ -7,6 +7,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "sunday"
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   # Maintain dependencies for pip
   - package-ecosystem: "pip"
