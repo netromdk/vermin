@@ -147,6 +147,15 @@ jobs:
             image: python:3.6.15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    # python:3.2.6 is still a schema 1 manifest, which containerd 2.1 no longer supports.
+    - name: Convert Python 3.2 image to schema 2
+      if: matrix.python-version == '3.2'
+      run: |
+        archive=/tmp/python-${{ matrix.python-version }}.tar
+        skopeo copy --remove-signatures --format v2s2 \
+          docker://docker.io/library/${{ matrix.image }} \
+          docker-archive:$archive:${{ matrix.image }}
+        docker load -i "$archive"
     - name: Test in Docker
       run: |
         docker run --rm \
