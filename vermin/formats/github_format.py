@@ -53,13 +53,13 @@ class GitHubFormat(ParsableFormat):
         path = os.path.relpath(path, self.cwd)
       except ValueError:
         pass
-    vals = {
-      "file": path,
-      "line": line,
-      "col": col,
-      "title": title,
-    }
-    args = ",".join("{}={}".format(k, escape(v)) for k, v in vals.items() if v is not None)
+    vals = (
+      ("file", path),
+      ("line", line),
+      ("col", col),
+      ("title", title),
+    )
+    args = ",".join("{}={}".format(k, escape(v)) for k, v in vals if v is not None)
     out = "::{} {}::{}".format(level, args, msg)
 
     # pre-calculate sort order
