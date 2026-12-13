@@ -74,7 +74,11 @@ class Parser:
     try:
       (node, novermin) = self.parse(config.parse_comments())
       return (node, [], novermin, None)
-    except SyntaxError as err:
+    except SyntaxError:
+      # Python 3.0 and 3.1 closures break if using `as err` in the except block because they are
+      # implicitly deleted at the block exit.
+      err = sys.exc_info()[1]
+
       def format_error(msg, versions):
         """Generate an error message, as would be done by the SourceVisitor."""
         return config.format()\
