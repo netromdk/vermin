@@ -24,8 +24,8 @@ class ParsableFormat(Format):
       msg = ""
     msg = msg.replace("\n", "\\n")
     path = "" if path is None else path
-    return "{}:{}:{}:{}:{}".format(path, line if line is not None else "",
-                                   col if col is not None else "", vers, msg)
+    return "{0}:{1}:{2}:{3}:{4}".format(
+      path, line if line is not None else "", col if col is not None else "", vers, msg)
 
   def output_result(self, proc_res):
     # Output all findings of the file.
@@ -34,7 +34,7 @@ class ParsableFormat(Format):
     # Then output summary of the file with no line/col numbers and no description.
     summary = self.format_output_line(msg=None, path=proc_res.path, versions=proc_res.mins,
                                       violation=proc_res.violation)
-    sys.stdout.write("{}\n".format(summary))
+    sys.stdout.write("{0}\n".format(summary))
 
   def sort_output_lines(self, lines):
     lines.sort(key=sort_line_column_parsable)

@@ -59,26 +59,26 @@ class Config:
     self.set_format(other_config.format())
 
   def __repr__(self):
-    return """{}(
-  quiet = {}
-  verbose = {}
-  print_visits = {}
-  processes = {}
-  ignore_incomp = {}
-  pessimistic = {}
-  show_tips = {}
-  analyze_hidden = {}
-  exclusions = {}
-  exclusion_regex = {}
-  make_paths_absolute = {}
-  backports = {}
-  features = {}
-  targets = {}
-  eval_annotations = {}
-  only_show_violations = {}
-  parse_comments = {}
-  scan_symlink_folders = {}
-  format = {}
+    return """{0}(
+  quiet = {1}
+  verbose = {2}
+  print_visits = {3}
+  processes = {4}
+  ignore_incomp = {5}
+  pessimistic = {6}
+  show_tips = {7}
+  analyze_hidden = {8}
+  exclusions = {9}
+  exclusion_regex = {10}
+  make_paths_absolute = {11}
+  backports = {12}
+  features = {13}
+  targets = {14}
+  eval_annotations = {15}
+  only_show_violations = {16}
+  parse_comments = {17}
+  scan_symlink_folders = {18}
+  format = {19}
 )""".format(self.__class__.__name__, self.quiet(), self.verbose(), self.print_visits(),
             self.processes(), self.ignore_incomp(), self.pessimistic(), self.show_tips(),
             self.analyze_hidden(), self.exclusions(), self.exclusion_regex(),
@@ -92,7 +92,7 @@ class Config:
       with open(path, mode="r", encoding="utf-8") as fp:
         return Config.parse_fp(fp, filename=path)
     except Exception as ex:
-      print("Could not load config file: {}".format(path))
+      print("Could not load config file: {0}".format(path))
       print(ex)
     return None
 
@@ -153,12 +153,12 @@ class Config:
             line = fp.readline()
         parser.read_file(readline_generator(fp), source=filename)  # novm
     except Exception as ex:
-      print("Could not load config: {}".format(filename))
+      print("Could not load config: {0}".format(filename))
       print(ex)
       return None
 
     if not parser.has_section(CONFIG_SECTION):
-      print("Missing `[{}]` section in config: {}".format(CONFIG_SECTION, filename))
+      print("Missing `[{0}]` section in config: {1}".format(CONFIG_SECTION, filename))
       return None
 
     def getbool(option):
@@ -173,7 +173,7 @@ class Config:
         return int(parser.defaults()[option])
       value = int(value)
       if value < 0:
-        raise ValueError("Not a positive integer (0+): {}".format(option))
+        raise ValueError("Not a positive integer (0+): {0}".format(option))
       return value
 
     def getstringlist(option):
@@ -204,24 +204,24 @@ class Config:
 
     for backport in getstringlist("backports"):
       if not config.add_backport(backport):
-        print("Unknown backport: {}".format(backport))
+        print("Unknown backport: {0}".format(backport))
         return None
 
     for feature in getstringlist("features"):
       if not config.enable_feature(feature):
-        print("Unknown feature: {}".format(feature))
+        print("Unknown feature: {0}".format(feature))
         return None
 
     targets = getstringlist("targets")
     for target in targets:
       if not config.add_target(target):
-        print("Invalid target: {}".format(target))
+        print("Invalid target: {0}".format(target))
         return None
 
     fmt_str = parser.get(CONFIG_SECTION, "format").strip()
     fmt = formats.from_name(fmt_str)
     if fmt is None:
-      print("Unknown format: {}".format(fmt_str))
+      print("Unknown format: {0}".format(fmt_str))
       return None
     config.set_format(fmt)
 
@@ -329,13 +329,13 @@ folders until root or project boundaries are reached. Each candidate is checked 
     return name in self.__exclusions
 
   def is_excluded_kwarg(self, function, keyword):
-    return "{}({})".format(function, keyword) in self.__exclusions
+    return "{0}({1})".format(function, keyword) in self.__exclusions
 
   def is_excluded_codecs_error_handler(self, name):
-    return "ceh={}".format(name) in self.__exclusions
+    return "ceh={0}".format(name) in self.__exclusions
 
   def is_excluded_codecs_encoding(self, name):
-    return "ce={}".format(name) in self.__exclusions
+    return "ce={0}".format(name) in self.__exclusions
 
   def is_excluded_by_regex(self, path):
     return any(regex.search(path) for regex in self.__exclusion_regex)

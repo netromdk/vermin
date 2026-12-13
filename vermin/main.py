@@ -52,9 +52,9 @@ def main():
 
   msg = "Analyzing"
   if amount > 1:
-    msg += " {} files".format(amount)
+    msg += " {0} files".format(amount)
   if not parsable:
-    vprint("{} using {} processes..".format(msg, config.processes()), config)
+    vprint("{0} using {1} processes..".format(msg, config.processes()), config)
 
   try:
     # In violations mode it is allowed to use quiet mode to show literally only discrepancies and
@@ -100,9 +100,9 @@ def main():
     unique_bps = sorted(backports - Backports.unversioned_filter(config.backports()))
     if len(unique_bps) > 0:
       tips.append([
-        "You're using potentially backported modules: {}".format(", ".join(unique_bps)),
-        "If so, try using the following for better results: {}".
-        format("".join([" --backport {}".format(n) for n in unique_bps]).strip())
+        "You're using potentially backported modules: {0}".format(", ".join(unique_bps)),
+        "If so, try using the following for better results: {0}".
+        format("".join([" --backport {0}".format(n) for n in unique_bps]).strip())
       ])
 
     if not used_novermin and config.parse_comments():
@@ -135,10 +135,10 @@ def main():
     print(config.format()
           .format_output_line(msg=None, path=None, versions=mins, violation=unmet_targets))
   elif len(reqs) > 0:
-    nprint("Minimum required versions: {}".format(version_strings(reqs)), config)
+    nprint("Minimum required versions: {0}".format(version_strings(reqs)), config)
     if any(req == (0, 0) for req in reqs):
       vers = [req.replace("~", "") for req in version_strings(reqs, ",").split(",") if "~" in req]
-      nprint("Note: Not enough evidence to conclude it won't work with Python {}.".
+      nprint("Note: Not enough evidence to conclude it won't work with Python {0}.".
              format(" or ".join(vers)), config)
 
   # Don't show incompatible versions when -i is given, unless there are no non-incompatible versions
@@ -153,15 +153,15 @@ def main():
     # Over:
     #   Incompatible versions:     2
     incomps = [(v, 'x') if isinstance(v, int) else v for v in incomps]
-    nprint("Incompatible versions:     {}".format(version_strings(incomps)), config)
+    nprint("Incompatible versions:     {0}".format(version_strings(incomps)), config)
 
   if args["versions"] and len(unique_versions) > 0:
-    nprint("Version range:             {}".format(version_strings(unique_versions)), config)
+    nprint("Version range:             {0}".format(version_strings(unique_versions)), config)
 
   if unmet_targets:
     if not parsable:
-      vers = ["{}{}".format(dotted_name(t), "-" if not e else "") for (e, t) in targets]
-      nprint("Target versions not met:   {}".format(version_strings(vers)), config)
+      vers = ["{0}{1}".format(dotted_name(t), "-" if not e else "") for (e, t) in targets]
+      nprint("Target versions not met:   {0}".format(version_strings(vers)), config)
     sys.exit(1)
 
   sys.exit(0)

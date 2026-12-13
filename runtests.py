@@ -14,6 +14,7 @@ if ISOLATE is not None:
 SUITES = (
   "general",
   "utility",
+  "format_strings",
   "config",
   "arguments",
   "lang",

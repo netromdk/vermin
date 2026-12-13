@@ -10,6 +10,7 @@ def joined_strs(source):
   return [n for n in ast.walk(tree) if isinstance(n, ast.JoinedStr)]
 
 
+@VerminTest.skipClassUnlessVersion(3, 6)
 class FStringDetectorTests(VerminTest):
   def assert_self_doc(self, source, expected):
     detector = FStringDetector(source)
@@ -343,8 +344,9 @@ def _formatted(value, span):
   return _set_span(ast.FormattedValue(value=value, conversion=-1, format_spec=None), span)
 
 
+@VerminTest.skipClassUnlessVersion(3, 6)
 class FStringDetectorParityTests(VerminTest):
-  """PEP 701 parity tests that run on every interpreter, covering analysis the 3.12-gated suite
+  """PEP 701 parity tests that run on Python 3.6 and newer, covering analysis the 3.12-gated suite
   never reaches.
   """
 
@@ -375,7 +377,9 @@ class FStringDetectorParityTests(VerminTest):
     got = detector._read_fstring_token(nodes[0], source.splitlines())
     self.assertEqual(token, got, source)
 
-  # Spans as 3.12+ reports them, re-applied where pre-3.12 parsers pin fields to the f-string.
+  # Spans as 3.12+ reports them, re-applied where pre-3.12 parsers pin fields to the f-string. Gated
+  # at Python 3.8 because it needs `JoinedStr.end_lineno`.
+  @VerminTest.skipUnlessVersion(3, 8)
   @VerminTest.parameterized_args([
     ('f"{{lit}}{x}"', (1, 9, 1, 12), ('"', False)),
     ('f"{a[\'x\']}"', (1, 2, 1, 10), ('"', False)),

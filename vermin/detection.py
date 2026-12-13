@@ -494,7 +494,7 @@ def detect_paths_incremental(args):
       elif S_ISREG(st.st_mode) and (depth == 0 or probably_python_file(path)):
         accepted.append(path)
     except OSError as ex:
-      nprint("Ignoring {}: {}".format(path, ex), config)
+      nprint("Ignoring {0}: {1}".format(path, ex), config)
       continue
   return (accepted, further_args)
 

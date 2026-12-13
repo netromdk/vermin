@@ -64,6 +64,18 @@ class VerminTest(unittest.TestCase):
     return decorator
 
   @staticmethod
+  def skipClassUnlessVersion(major_version, minor_version=0):
+    """Class decorator that only runs test methods if at least the specified Python version is
+being used."""
+    def decorator(cls):
+      if current_version() < (major_version, minor_version):
+        for name, func in list(vars(cls).items()):
+          if name.startswith("test") and callable(func):
+            setattr(cls, name, VerminTest.skipUnlessVersion(major_version, minor_version)(func))
+      return cls
+    return decorator
+
+  @staticmethod
   def skipUnlessPlatform(platform):
     """Decorator that only runs test if executing on specified platform. It checks that the platform
 starts with the provided value, like 'win32' or 'darwin'."""

@@ -1,11 +1,17 @@
 #!/bin/bash
 set -x
 
-PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('{}.{}'.format(v[0],v[1]))")
+PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('%d.%d' % (v[0],v[1]))") || exit 1
 
-if [[ $PYTHON_VERSION = 3.4 ||
-      $PYTHON_VERSION = 3.5 ||
-      $PYTHON_VERSION = 3.6 ]];
+if [[ $PYTHON_VERSION = 3.0 ||
+      $PYTHON_VERSION = 3.1 ]];
+then
+  make test-self
+elif [[ $PYTHON_VERSION = 3.2 ||
+        $PYTHON_VERSION = 3.3 ||
+        $PYTHON_VERSION = 3.4 ||
+        $PYTHON_VERSION = 3.5 ||
+        $PYTHON_VERSION = 3.6 ]];
 then
   make test
 else
@@ -22,17 +28,31 @@ else
     source .venv/bin/activate
   fi
 
+  # Coverage's default ctrace is very slow for Python 3.12 in CI. Force it to use the faster sysmon
+  # instead.
+  if [[ $PYTHON_VERSION = 3.12 ]]; then
+    export COVERAGE_CORE="${COVERAGE_CORE:-sysmon}"
+  fi
+
   make test-coverage
 
-  # Output debug info to be able to troubleshoot in cases when the Coveralls command beneath fails.
-  coveralls debug --service=github-actions
+  # Python 3.7 lacks AST end positions, so much version-gated code and many tests cannot run. The
+  # per-job result is structurally below 95%, so skip the upload even though the report is still
+  # useful.
+  if [[ $PYTHON_VERSION = 3.7 ]]; then
+    coverage report -m
+  else
+    # Output debug info to be able to troubleshoot in cases when the Coveralls command beneath
+    # fails.
+    coveralls debug --service=github-actions
 
-  # Note that it requires COVERALLS_REPO_TOKEN to be set!
-  for i in {1..5}; do
-    coveralls --service=github-actions
-    CODE=$?
-    echo "Coveralls exit code: $CODE"
-    if [ $CODE -eq 0 ]; then break; fi
-    sleep 10
-  done
+    # Note that it requires COVERALLS_REPO_TOKEN to be set!
+    for i in {1..5}; do
+      coveralls --service=github-actions
+      CODE=$?
+      echo "Coveralls exit code: $CODE"
+      if [ $CODE -eq 0 ]; then break; fi
+      sleep 10
+    done
+  fi
 fi

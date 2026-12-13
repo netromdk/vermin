@@ -43,7 +43,7 @@ def __handle_incomp_versions(list1, list2, version_refs=None):
   v1, v2 = version_strings(list1), version_strings(list2)
   t1, t2 = tuple(list1), tuple(list2)
   if version_refs is None or t1 not in version_refs or t2 not in version_refs:
-    raise InvalidVersionException("Versions could not be combined: {} and {}".format(v1, v2))
+    raise InvalidVersionException("Versions could not be combined: {0} and {1}".format(v1, v2))
 
   def get_ref(key):
     ref = version_refs[key]
@@ -51,7 +51,8 @@ def __handle_incomp_versions(list1, list2, version_refs=None):
       ref = ref[0]
     return ref
   ref1, ref2 = get_ref(t1), get_ref(t2)
-  raise InvalidVersionException("{} (requires {}) vs. {} (requires {})".format(ref1, v1, ref2, v2))
+  raise InvalidVersionException(
+    "{0} (requires {1}) vs. {2} (requires {3})".format(ref1, v1, ref2, v2))
 
 def combine_versions(list1, list2, config, version_refs=None):
   assert len(list1) == len(list2)
@@ -94,16 +95,16 @@ values can be specified, otherwise any number is allowed. A None separator means
     # When versions aren't known, show something instead of nothing. It might run with any
     # version.
     if version in (0, (0, 0)):
-      res.append("~{}".format(i + 2))
+      res.append("~{0}".format(i + 2))
     elif version is None:
-      res.append("!{}".format(i + 2))
+      res.append("!{0}".format(i + 2))
     else:
       res.append(dotted_name(version))
   return separator.join(res)
 
 def remove_whitespace(string, extras=None):
   extras = extras or []
-  return re.sub("[ \t\n\r\f\v{}]".format("".join(extras)), "", string)
+  return re.sub("[ \t\n\r\f\v{0}]".format("".join(extras)), "", string)
 
 def bounded_str_hash(value):
   """Computes bounded hash value of string input that isn't randomly seeded, like `hash()` does
@@ -149,12 +150,12 @@ def format_title_descs(pairs, titles, indent=0):
   res = []
   longest = len(max(titles, key=len))
   for (name, desc) in pairs:
-    title = "{}{:{fill}} - ".format(" " * indent, name, fill=longest)
+    title = "{0}{1:{fill}} - ".format(" " * indent, name, fill=longest)
     first_line = desc[0]
-    res.append("{}{}".format(title, first_line))
+    res.append("{0}{1}".format(title, first_line))
     if len(desc) > 1:
       for line in desc[1:]:
-        res.append("{}{}".format(" " * len(title), line))
+        res.append("{0}{1}".format(" " * len(title), line))
   return "\n".join(res)
 
 TARGETS_SPLIT = re.compile("[\\.,]")

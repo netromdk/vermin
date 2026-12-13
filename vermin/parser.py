@@ -45,14 +45,16 @@ class Parser:
     prev_newline = False
     multiline_string = None
     for token in tokens:
-      string, lno, lcol, lend = token.string, token.start[0], token.start[1], token.end[0]
+      # Unpack instead of using `TokenInfo` because Python 3.0 returns 5-tuples instead.
+      ttype, string, start, end, _ = token
+      lno, lcol, lend = start[0], start[1], end[0]
 
-      if token.type == STRING:
+      if ttype == STRING:
         string = string.strip()
         if (string.startswith("\"\"\"") and string.endswith("\"\"\"")) or\
            (string.startswith("'''") and string.endswith("'''")):
           multiline_string = (lno, lend)
-      elif token.type == COMMENT:
+      elif ttype == COMMENT:
         # For multi-line strings, any comment marking starts at the beginning and not at the end.
         if multiline_string is not None and multiline_string[1] == lno:
           lno = multiline_string[0]
@@ -65,7 +67,7 @@ class Parser:
         for segment in string[1:].strip().split("#"):
           find_comment(segment.strip(), lno, alone)
 
-      prev_newline = token.type in (NEWLINE, NL)
+      prev_newline = ttype in (NEWLINE, NL)
     return novermin
 
   def detect(self, config):
@@ -74,7 +76,11 @@ class Parser:
     try:
       (node, novermin) = self.parse(config.parse_comments())
       return (node, [], novermin, None)
-    except SyntaxError as err:
+    except SyntaxError:
+      # Python 3.0 and 3.1 closures break if using `as err` in the except block because they are
+      # implicitly deleted at the block exit.
+      err = sys.exc_info()[1]
+
       def format_error(msg, versions):
         """Generate an error message, as would be done by the SourceVisitor."""
         return config.format()\
@@ -87,26 +93,26 @@ class Parser:
       # `print expr` is a Python 2 construct, in v3 it's `print(expr)`.
       # NOTE: This is only triggered when running a python 3 on v2 code!
       if lmsg.find("missing parentheses in call to 'print'") != -1:
-        msg = "info: `{}` requires 2.0".format(text)
+        msg = "info: `{0}` requires 2.0".format(text)
         versions = [(2, 0), None]
         return (None, versions, set(), format_error(msg, versions))
 
       # Type alias statements.
       # NOTE: This is only triggered with Python 3.11 or older.
       if lmsg == "invalid syntax" and TYPE_ALIAS_STMT.match(text) is not None:
-        msg = "info: type alias statement `{}`".format(text)
+        msg = "info: type alias statement `{0}`".format(text)
         versions = [None, (3, 12)]
         return (None, versions, set(), format_error(msg, versions))
 
       # Unary `+` in match literal patterns.
       # NOTE: This is only triggered with Python 3.14 or older.
       if lmsg == "invalid syntax" and UNARY_PLUS_MATCH_PATTERN.search(text) is not None:
-        msg = "info: unary `+` in match literal pattern `{}`".format(text)
+        msg = "info: unary `+` in match literal pattern `{0}`".format(text)
         versions = [None, (3, 15)]
         return (None, versions, set(), format_error(msg, versions))
 
       min_versions = [(0, 0), (0, 0)]
       if config.pessimistic():
         min_versions[sys.version_info.major - 2] = None
-      msg = "error: {}: {}".format(err.msg, text)
+      msg = "error: {0}: {1}".format(err.msg, text)
       return (None, min_versions, set(), format_error(msg, min_versions))

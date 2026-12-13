@@ -15,8 +15,8 @@ class Arguments:
 
   @staticmethod
   def print_usage(full=False):
-    print("Vermin {}".format(VERSION))
-    print("Usage: {} [options] <python source files and folders..>".format(sys.argv[0]))
+    print("Vermin {0}".format(VERSION))
+    print("Usage: {0} [options] <python source files and folders..>".format(sys.argv[0]))
     print("\nConcurrently detect the minimum Python versions needed to run code.")
 
     if not full:
@@ -43,10 +43,10 @@ class Arguments:
           "is auto-detected and loaded.")
 
     if full:
-      print("\nConfig file names being looked for: {}\n"
-            "Project boundary files/folders: {}".
-            format(", ".join(["'{}'".format(fn) for fn in CONFIG_FILE_NAMES]),
-                   ", ".join(["'{}'".format(pb) for pb in PROJECT_BOUNDARIES])))
+      print("\nConfig file names being looked for: {0}\n"
+            "Project boundary files/folders: {1}".
+            format(", ".join(["'{0}'".format(fn) for fn in CONFIG_FILE_NAMES]),
+                   ", ".join(["'{0}'".format(pb) for pb in PROJECT_BOUNDARIES])))
 
       print("\nOptions:")
       print("  --quiet | -q\n"
@@ -73,7 +73,7 @@ class Arguments:
             "        Don't expect certain target version(s).\n")
       print("  --processes=N | -p=N\n"
             "        Use N concurrent processes to detect and analyze files. Defaults to all\n"
-            "        cores ({}).\n".format(DEFAULT_PROCESSES))
+            "        cores ({0}).\n".format(DEFAULT_PROCESSES))
       print("  --ignore | -i\n"
             "        Ignore incompatible versions and warnings. However, if no compatible\n"
             "        versions are found then incompatible versions will be shown in the end to\n"
@@ -142,7 +142,7 @@ class Arguments:
             "        to non-folders or top-level folders will always be scanned.")
       print("\n  --format <name> | -f <name>\n"
             "        Format to show results and output in.\n"
-            "        Supported formats:\n{}".format(formats.help_str(10)))
+            "        Supported formats:\n{0}".format(formats.help_str(10)))
       print("\n  [--exclude <name>] ...\n"
             "        Exclude full names, like 'email.parser.FeedParser', from analysis. Useful to\n"
             "        ignore conditional logic that can trigger incompatible results.\n\n"
@@ -183,12 +183,12 @@ class Arguments:
             "        Versioned backports are only used when minimum versions change. Unversioned\n"
             "        backports must be the newest among versioned and unversioned."
             "\n\n"
-            "        Supported backports:\n{}".format(Backports.str(10)))
+            "        Supported backports:\n{0}".format(Backports.str(10)))
       print("\n  --no-backport (default)\n"
             "        Use no backports. Clears any backports specified before this.")
       print("\n  [--feature <name>] ...\n"
             "        Some features are enabled by default. Others must be\n"
-            "        explicitly enabled:\n{}".format(Features.str(10)))
+            "        explicitly enabled:\n{0}".format(Features.str(10)))
       print("\n  --no-feature\n"
             "        Use no features. Disables all features, including those\n"
             "        that are enabled by default.")
@@ -256,7 +256,7 @@ class Arguments:
       elif arg.startswith("-t=") or arg.startswith("--target="):
         value = arg.split("=")[1]
         if not config.add_target(value):
-          print("Invalid target: {}".format(value))
+          print("Invalid target: {0}".format(value))
           return {"code": 1}
         path_pos += 1
       elif arg == "--no-target":
@@ -273,11 +273,11 @@ class Arguments:
         try:
           processes = int(value)
           if processes <= 0:
-            print("Non-positive number: {}".format(processes))
+            print("Non-positive number: {0}".format(processes))
             return {"code": 1}
           config.set_processes(processes)
         except ValueError:
-          print("Invalid value: {}".format(value))
+          print("Invalid value: {0}".format(value))
           return {"code": 1}
         path_pos += 1
       elif arg == "--no-dump":
@@ -308,7 +308,7 @@ class Arguments:
         fmt_str = self.__args[i + 1].lower()
         fmt = formats.from_name(fmt_str)
         if fmt is None:
-          print("Unknown format: {}".format(fmt_str))
+          print("Unknown format: {0}".format(fmt_str))
           return {"code": 1}
         path_pos += 2
       elif arg == "--exclude":
@@ -347,7 +347,7 @@ class Arguments:
           return {"code": 1}
         name = self.__args[i + 1]
         if not config.add_backport(name):
-          print("Unknown backport: {}".format(name))
+          print("Unknown backport: {0}".format(name))
           backports = Backports.expand_versions(Backports.version_filter(name))
           if len(backports) > 0:
             print("Did you mean one of the following?")
@@ -364,7 +364,7 @@ class Arguments:
           return {"code": 1}
         name = self.__args[i + 1]
         if not config.enable_feature(name):
-          print("Unknown feature: {}".format(name))
+          print("Unknown feature: {0}".format(name))
           return {"code": 1}
         path_pos += 2
       elif arg == "--no-feature":
@@ -422,7 +422,7 @@ class Arguments:
       versions = False
 
     if loaded_config and detected_config and not argument_config and not parsable:
-      nprint("Using detected config: {}".format(detected_config), config)
+      nprint("Using detected config: {0}".format(detected_config), config)
 
     paths = self.__args[path_pos:]
     return {"code": 0,

@@ -19,9 +19,10 @@ jobs:
     strategy:
       matrix:
         # Start Linux jobs last since they are fastest to start and complete, and start 3.15 first,
-        # since it pairs with the macOS and Windows jobs. Linux uses ubuntu-latest for 3.10+ and
-        # ubuntu-24.04 for 3.8 and 3.9 because those versions have no Ubuntu 26.04 builds.
-        python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7, 3.6, 3.5]
+        # since it pairs with the macOS and Windows jobs. Linux uses ubuntu-latest for 3.10+,
+        # ubuntu-24.04 for 3.8 and 3.9, and ubuntu-22.04 for 3.7 because those versions have no
+        # Ubuntu 26.04 builds.
+        python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7]
         os: [windows-latest, macos-latest, ubuntu-latest]
 
         # Choose test script depending on OS.
@@ -34,6 +35,9 @@ jobs:
           - os: ubuntu-24.04
             python-version: 3.9
             test_script_name: ./misc/actions/test.sh
+          - os: ubuntu-22.04
+            python-version: 3.7
+            test_script_name: ./misc/actions/test.sh
           - os: macos-latest
             test_script_name: ./misc/actions/test.sh
           - os: windows-latest
@@ -42,10 +46,6 @@ jobs:
         exclude:
           # Only test on macOS and Windows with Python 3.15.
           - os: macos-latest
-            python-version: 3.5
-          - os: macos-latest
-            python-version: 3.6
-          - os: macos-latest
             python-version: 3.7
           - os: macos-latest
             python-version: 3.8
@@ -63,10 +63,6 @@ jobs:
             python-version: '3.14'
 
           - os: windows-latest
-            python-version: 3.5
-          - os: windows-latest
-            python-version: 3.6
-          - os: windows-latest
             python-version: 3.7
           - os: windows-latest
             python-version: 3.8
@@ -83,11 +79,8 @@ jobs:
           - os: windows-latest
             python-version: '3.14'
 
-          # Ignore 3.5, 3.6, and 3.7 on Linux since 20.04 is retired.
-          - os: ubuntu-latest
-            python-version: 3.5
-          - os: ubuntu-latest
-            python-version: 3.6
+          # 3.5 and 3.6 are handled by the legacy Docker job. 3.7 uses ubuntu-22.04, and 3.8 and 3.9
+          # use ubuntu-24.04, so exclude them from ubuntu-latest.
           - os: ubuntu-latest
             python-version: 3.7
           - os: ubuntu-latest
@@ -134,6 +127,96 @@ jobs:
         COVERALLS_PARALLEL: true
       run: ${{ matrix.test_script_name }}
 
+  # Use official Docker images for versions that hosted runners no longer provide.
+  test-legacy:
+    name: test-legacy (${{ matrix.python-version }}, docker)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: '3.0'
+            image: legacy-python:3.0
+            pull-image: python:3.2.6
+            source-version: '3.0.1'
+            source-sha256: '7d5f2feae9035f1d3d9e6bb7f092dbf374d6bb4b25abd0d2d11f13bba1cb04de'
+            cache-key: legacy-python-image-v1-3.0-3.0.1
+          - python-version: '3.1'
+            image: legacy-python:3.1
+            pull-image: python:3.2.6
+            source-version: '3.1.5'
+            source-sha256: 'd12dae6d06f52ef6bf1271db4d5b4d14b5dd39813e324314e72b648ef1bc0103'
+            cache-key: legacy-python-image-v1-3.1-3.1.5
+          - python-version: '3.2'
+            image: python:3.2.6
+            pull-image: python:3.2.6
+          - python-version: '3.3'
+            image: python:3.3.7
+          - python-version: '3.4'
+            image: python:3.4.10
+          - python-version: '3.5'
+            image: python:3.5.10
+          - python-version: '3.6'
+            image: python:3.6.15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Restore legacy Python image cache
+      id: legacy-image-cache
+      if: matrix.source-version
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: /tmp/legacy-python-image-${{ matrix.python-version }}
+        key: ${{ matrix.cache-key }}-${{ hashFiles('misc/docker/legacy-python.Dockerfile') }}
+    # python:3.2.6 is still a schema 1 manifest, which containerd 2.1 no longer supports.
+    - name: Convert legacy base image to schema 2
+      if: matrix.pull-image && steps.legacy-image-cache.outputs.cache-hit != 'true'
+      run: |
+        archive=/tmp/python-${{ matrix.python-version }}.tar
+        skopeo copy --remove-signatures --format v2s2 \
+          docker://docker.io/library/${{ matrix.pull-image }} \
+          docker-archive:$archive:${{ matrix.pull-image }}
+        docker load -i "$archive"
+    - name: Download legacy Python source
+      if: matrix.source-version && steps.legacy-image-cache.outputs.cache-hit != 'true'
+      run: |
+        mkdir -p /tmp/legacy-build
+        base=https://www.python.org/ftp/python
+        version=${{ matrix.source-version }}
+        sha=${{ matrix.source-sha256 }}
+        curl -fsSL "${base}/${version}/Python-${version}.tgz" \
+          -o /tmp/legacy-build/python-src.tgz
+        echo "${sha}  /tmp/legacy-build/python-src.tgz" \
+          | sha256sum -c -
+    - name: Build legacy Python image
+      if: matrix.source-version && steps.legacy-image-cache.outputs.cache-hit != 'true'
+      run: |
+        docker build \
+          --build-arg PYTHON_SERIES=${{ matrix.python-version }} \
+          -f misc/docker/legacy-python.Dockerfile \
+          -t ${{ matrix.image }} \
+          /tmp/legacy-build
+    - name: Save legacy Python image to cache
+      if: matrix.source-version && steps.legacy-image-cache.outputs.cache-hit != 'true'
+      run: |
+        dir=/tmp/legacy-python-image-${{ matrix.python-version }}
+        mkdir -p "$dir"
+        docker save -o "$dir/image.tar" ${{ matrix.image }}
+    - name: Load cached legacy Python image
+      if: matrix.source-version && steps.legacy-image-cache.outputs.cache-hit == 'true'
+      run: |
+        dir=/tmp/legacy-python-image-${{ matrix.python-version }}
+        docker load -i "$dir/image.tar"
+        docker run --rm ${{ matrix.image }} python -V
+    - name: Test in Docker
+      run: |
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -e HOME=/tmp \
+          -v "$GITHUB_WORKSPACE:/work" \
+          -w /work \
+          ${{ matrix.image }} \
+          bash misc/actions/test.sh
+
   # Run the test suite with a single CPU to ensure tests do not fail.
   single-cpu:
     name: single-cpu test (3.15, ubuntu-latest)
@@ -159,7 +242,7 @@ jobs:
   finish:
     permissions:
       checks: write  # for coverallsapp/github-action to create new checks
-    needs: [test, single-cpu]
+    needs: [test, test-legacy, single-cpu]
     runs-on: ubuntu-latest
     steps:
     - name: Coveralls Finished

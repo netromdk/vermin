@@ -34,15 +34,15 @@ class GitHubFormat(ParsableFormat):
     level = "error" if violation else "notice"
     if versions is not None:
       versions = version_strings(versions)
-      title = "Requires Python {}".format(versions)
+      title = "Requires Python {0}".format(versions)
     if msg is None:
       if versions is None:
         msg = "user-defined symbols being ignored"
       # msg is None when providing a summary
       elif path is None:
-        msg = "Minimum Python version required across all files: {}".format(versions)
+        msg = "Minimum Python version required across all files: {0}".format(versions)
       else:
-        msg = "Minimum Python version required for this file: {}".format(versions)
+        msg = "Minimum Python version required for this file: {0}".format(versions)
     # github actions can't display multiline messages
     if msg is not None:
       msg = re.sub(r'(\r\n|\r|\n)', ' | ', str(msg))
@@ -53,14 +53,14 @@ class GitHubFormat(ParsableFormat):
         path = os.path.relpath(path, self.cwd)
       except ValueError:
         pass
-    vals = {
-      "file": path,
-      "line": line,
-      "col": col,
-      "title": title,
-    }
-    args = ",".join("{}={}".format(k, escape(v)) for k, v in vals.items() if v is not None)
-    out = "::{} {}::{}".format(level, args, msg)
+    vals = (
+      ("file", path),
+      ("line", line),
+      ("col", col),
+      ("title", title),
+    )
+    args = ",".join("{0}={1}".format(k, escape(v)) for k, v in vals if v is not None)
+    out = "::{0} {1}::{2}".format(level, args, msg)
 
     # pre-calculate sort order
     order = (line or 0) + (float(col or 0) + bounded_str_hash(title + "\n" + msg)) / 1000
