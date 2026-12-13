@@ -1,7 +1,7 @@
 #!/bin/bash
 set -x
 
-PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('{}.{}'.format(v[0],v[1]))")
+PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('%d.%d' % (v[0],v[1]))") || exit 1
 
 if [[ $PYTHON_VERSION = 3.0 ||
       $PYTHON_VERSION = 3.1 ]];
