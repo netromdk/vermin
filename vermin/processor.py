@@ -55,7 +55,10 @@ class Processor:
       def act():
         if processes == 1:
           return [self.process_individual((path, config)) for path in paths]  # pragma: no cover
-        return pool.imap(self.process_individual, ((path, config) for path in paths))
+
+        # Python 3.3 and 3.4 cannot pickle the `self.process_individual` ref, which is why the
+        # module-level wrapper is used instead.
+        return pool.imap(_process_individual, ((path, config) for path in paths))
 
       for proc_res in act():
         # Ignore paths that didn't contain python code.
@@ -163,3 +166,6 @@ class Processor:
       res.text = config.format().format_output_line(str(ex), path=path, violation=True)
 
     return res
+
+def _process_individual(args):
+  return Processor.process_individual(args)
