@@ -377,7 +377,9 @@ class FStringDetectorParityTests(VerminTest):
     got = detector._read_fstring_token(nodes[0], source.splitlines())
     self.assertEqual(token, got, source)
 
-  # Spans as 3.12+ reports them, re-applied where pre-3.12 parsers pin fields to the f-string.
+  # Spans as 3.12+ reports them, re-applied where pre-3.12 parsers pin fields to the f-string. Gated
+  # at Python 3.8 because it needs `JoinedStr.end_lineno`.
+  @VerminTest.skipUnlessVersion(3, 8)
   @VerminTest.parameterized_args([
     ('f"{{lit}}{x}"', (1, 9, 1, 12), ('"', False)),
     ('f"{a[\'x\']}"', (1, 2, 1, 10), ('"', False)),
