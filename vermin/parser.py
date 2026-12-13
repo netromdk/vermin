@@ -45,14 +45,16 @@ class Parser:
     prev_newline = False
     multiline_string = None
     for token in tokens:
-      string, lno, lcol, lend = token.string, token.start[0], token.start[1], token.end[0]
+      # Unpack instead of using `TokenInfo` because Python 3.0 returns 5-tuples instead.
+      ttype, string, start, end, _ = token
+      lno, lcol, lend = start[0], start[1], end[0]
 
-      if token.type == STRING:
+      if ttype == STRING:
         string = string.strip()
         if (string.startswith("\"\"\"") and string.endswith("\"\"\"")) or\
            (string.startswith("'''") and string.endswith("'''")):
           multiline_string = (lno, lend)
-      elif token.type == COMMENT:
+      elif ttype == COMMENT:
         # For multi-line strings, any comment marking starts at the beginning and not at the end.
         if multiline_string is not None and multiline_string[1] == lno:
           lno = multiline_string[0]
@@ -65,7 +67,7 @@ class Parser:
         for segment in string[1:].strip().split("#"):
           find_comment(segment.strip(), lno, alone)
 
-      prev_newline = token.type in (NEWLINE, NL)
+      prev_newline = ttype in (NEWLINE, NL)
     return novermin
 
   def detect(self, config):
