@@ -864,6 +864,9 @@ class SourceVisitor(ast.NodeVisitor):
     else:
       self.__s.name_res_type[source].add(target)
 
+  def __remove_function_return(self, name):
+    self.__s.function_returns.pop(name, None)
+
   def __resolve_annotation_type(self, node):
     """Resolve a type annotation node to a builtin type name, or None if it cannot be resolved.
 
@@ -1595,6 +1598,8 @@ ast.Call(func=ast.Name)."""
     for target in node.targets:
       for n in assign_target_walk(target):
         self.__add_user_def_node(n)
+        if isinstance(n, ast.Name):
+          self.__remove_function_return(n.id)
     self.__add_name_res_assign_node(node)
     self.generic_visit(node)
 
@@ -1602,6 +1607,8 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    if isinstance(node.target, ast.Name):
+      self.__remove_function_return(node.target.id)
     self.__add_name_res_assign_node(node)
 
     # |=
@@ -1649,6 +1656,8 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    if isinstance(node.target, ast.Name):
+      self.__remove_function_return(node.target.id)
     self.__add_name_res_assign_node(node)
     if self.__s.config.eval_annotations():
       self.generic_visit(node)
@@ -1712,11 +1721,15 @@ ast.Call(func=ast.Name)."""
 
     # Remember a statically-resolvable return type annotation so that calls to this function can
     # take part in type deduction. E.g. `def foo() -> str` allows `foo().removeprefix()` to be
-    # recognized as a `str` member.
+    # recognized as a `str` member. A redefinition without a resolvable annotation clears any stale
+    # entry so calls no longer assume the previous function's return type.
+    ret_type = None
     if hasattr(node, "returns") and node.returns:
       ret_type = self.__resolve_annotation_type(node.returns)
-      if ret_type is not None:
-        self.__s.function_returns[node.name] = ret_type
+    if ret_type is not None:
+      self.__s.function_returns[node.name] = ret_type
+    else:
+      self.__remove_function_return(node.name)
 
     # Module-level `__dir__()` is supported by `dir()` and `__getattr__(name)` through lookup since
     # 3.7 but it isn't a version requirement because it has always been possible to define such
@@ -1746,6 +1759,7 @@ ast.Call(func=ast.Name)."""
         self.__check_user_func_decorators(node)
 
     user_defs_copy = self.__s.user_defs.copy()
+    function_returns_copy = self.__s.function_returns.copy()
 
     # Don't visit returns annotations if not evaluating annotations. It is only possible by setting
     # it as None since it always will be visited via the AST functions.
@@ -1756,6 +1770,7 @@ ast.Call(func=ast.Name)."""
     self.generic_visit(node)
 
     self.__s.user_defs = user_defs_copy
+    self.__s.function_returns = function_returns_copy
     if returns_copy:
       node.returns = returns_copy
 
@@ -1855,12 +1870,15 @@ ast.Call(func=ast.Name)."""
       self.__s.generic_class = True
       self.__vvprint("generic class `class C[T]: ...`", versions=[None, (3, 12)])
 
+    function_returns_copy = self.__s.function_returns.copy()
+
     self.__s.seen_class += 1
     self.generic_visit(node)
     # Some nodes aren't visited via `self.generic_visit(node)` so it is done explicitly.
     for n in node.body:
       self.generic_visit(n)
     self.__s.seen_class -= 1
+    self.__s.function_returns = function_returns_copy
 
   def visit_NameConstant(self, node):
     if node.value is True or node.value is False:  # pragma: no cover
@@ -1871,6 +1889,8 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    if isinstance(node.target, ast.Name):
+      self.__remove_function_return(node.target.id)
     self.__s.named_exprs = True
     self.__vvprint("named expressions", versions=[None, (3, 8)])
     self.generic_visit(node)

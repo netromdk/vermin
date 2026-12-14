@@ -55,17 +55,66 @@ class VerminModuleTests(VerminTest):
     self.assertOnlyIn((3, 0), visitor.minimum_versions())
 
   def test_return_type_used_for_type_deduction(self):
-    # A statically-resolvable return annotation should let member access on the call result be
-    # attributed to the builtin type.
-    self.assertOnlyIn((3, 9), self.detect(
-      "def foo() -> str:\n\treturn ''\na = foo()\na.removeprefix('x')"))
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+a = foo()
+a.removeprefix('x')"""))
 
   def test_return_type_not_deduced_without_annotation(self):
-    # Without a return annotation no assumption should be made, mirroring the previous behaviour.
-    self.assertEqual([(0, 0), (0, 0)], self.detect(
-      "def foo():\n\treturn ''\na = foo()\na.removeprefix('x')"))
+    self.assertEqual([(0, 0), (0, 0)], self.detect("""def foo():
+  return ''
+a = foo()
+a.removeprefix('x')"""))
 
   def test_return_type_not_deduced_for_unknown_annotation(self):
-    # A non-builtin annotation must not produce any type deduction.
-    self.assertEqual([None, (3, 0)], self.detect(
-      "class Foo:\n\tpass\ndef bar() -> Foo:\n\treturn Foo()\na = bar()\na.removeprefix('x')"))
+    self.assertEqual([None, (3, 0)], self.detect("""class Foo:
+  pass
+def bar() -> Foo:
+  return Foo()
+a = bar()
+a.removeprefix('x')"""))
+
+  def test_return_type_must_not_shadow_module_function(self):
+    self.assertOnlyIn((3, 9), self.detect("""def read() -> str:
+  return ''
+class C:
+  def read(self) -> int:
+    return 1
+a = read()
+a.removeprefix('x')"""))
+
+  def test_return_type_not_leaked_from_class_method(self):
+    self.assertOnlyIn((3, 0), self.detect("""class C:
+  def get(self) -> str:
+    return ''
+def get():
+  return 42
+a = get()
+a.removeprefix('x')"""))
+
+  def test_return_type_not_leaked_from_nested_function_to_enclosing_scope(self):
+    self.assertOnlyIn((3, 0), self.detect("""def outer():
+  def inner() -> str:
+    return ''
+  return inner
+def inner():
+  return 42
+a = inner()
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_redefinition(self):
+    # A redefinition without a resolvable annotation must not keep a stale return type.
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+def foo():
+  return 42
+a = foo()
+a.removeprefix('x')"""))
+
+    # But a call made before redefinition keeps the type that was known at that point.
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+a = foo()
+def foo():
+  return 42
+a.removeprefix('x')"""))
