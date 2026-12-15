@@ -295,3 +295,29 @@ match {'k': 1}:
     pass
 a = foo()
 a.removeprefix('x')"""))
+
+  def test_return_type_not_cleared_by_comprehension_scope(self):
+    # Comprehension targets are scoped and do not rebind the enclosing name.
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+[foo for foo in [1]]
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+{foo for foo in [1]}
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+{foo: 1 for foo in [1]}
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+list(foo for foo in [1])
+a = foo()
+a.removeprefix('x')"""))
