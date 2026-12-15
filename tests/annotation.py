@@ -1,4 +1,4 @@
-from .testutils import VerminTest
+from .testutils import VerminTest, current_version
 
 class VerminModuleTests(VerminTest):
   def test_return_annotation(self):
@@ -117,4 +117,155 @@ a.removeprefix('x')"""))
 a = foo()
 def foo():
   return 42
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_for_rebind(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+for foo, bar in [(1, 2)]:
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+    # A call made before rebinding keeps the type that was known at that point.
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+a = foo()
+for foo in [1, 2]:
+  pass
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_with_rebind(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+with open('x') as foo:
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+with open('x') as (foo, bar):
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+    # Multi-context with is detected as 2.7/3.1 only when running on 3.3+.
+    expected = (3, 1) if current_version() >= (3, 3) else (3, 0)
+    self.assertOnlyIn(expected, self.detect("""def foo() -> str:
+  return ''
+with open('x') as bar, open('y') as foo:
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_except_as_rebind(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+try:
+  pass
+except Exception as foo:
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  def test_return_type_cleared_on_async_for_rebind(self):
+    self.assertOnlyIn((3, 5), self.detect("""def foo() -> str:
+  return ''
+async def f(xs):
+  async for foo in xs:
+    pass
+  a = foo()
+  a.removeprefix('x')"""))
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  def test_return_type_cleared_on_async_with_rebind(self):
+    self.assertOnlyIn((3, 5), self.detect("""def foo() -> str:
+  return ''
+async def f(cm):
+  async with cm() as foo:
+    pass
+  a = foo()
+  a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_import_rebind(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+import foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+import os as foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+from os import path as foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+from os import foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+import os.path as foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+import foo.bar
+a = foo()
+a.removeprefix('x')"""))
+
+    # Importing an unrelated name must not clear an existing return type.
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+import os as bar
+a = foo()
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_class_rebind(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+class foo:
+  pass
+a = foo()
+a.removeprefix('x')"""))
+
+  def test_return_type_cleared_on_del(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+del foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+del foo, bar
+a = foo()
+a.removeprefix('x')"""))
+
+    # Deleting an attribute or subscript must not clear a name's return type.
+    self.assertOnlyIn((3, 9), self.detect("""class C:
+  foo = ''
+def foo() -> str:
+  return ''
+del C.foo
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+d = {}
+del d[foo]
+a = foo()
 a.removeprefix('x')"""))
