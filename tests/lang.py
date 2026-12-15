@@ -1495,6 +1495,19 @@ for file in ['foo']:
     self.assertTrue(visitor.builtin_generic_type_annotations())
     self.assertOnlyIn((3, 9), visitor.minimum_versions())
 
+  @VerminTest.parameterized_args([
+    ("import contextvars\ncontextvars.ContextVar = list\ncontextvars.ContextVar[str]",),
+    ("import contextvars as cv\ncv.ContextVar = list\ncv.ContextVar[str]",),
+    ("import contextvars\ncontextvars.ContextVar = dict\ncontextvars.ContextVar[str, int]",),
+    ("import contextvars\ncontextvars.ContextVar = ContextVar = list\n"
+     "contextvars.ContextVar[str]",),
+  ])
+  def test_contextvar_attribute_rebound_to_builtin_generic(self, source):
+    self.config.set_eval_annotations(True)
+    visitor = self.visit(source)
+    self.assertTrue(visitor.builtin_generic_type_annotations(), msg=source)
+    self.assertOnlyIn((3, 9), visitor.minimum_versions(), msg=source)
+
   def test_builtin_generic_type_annotation(self):
     # For each type, either use directly if builtin or import and then use. And the fully-qualified
     # variant.

@@ -815,14 +815,11 @@ c = 3
     fp = ScopedTemporaryFile()
     fp.writeln(b"import contextvars\ncontextvars.ContextVar[str]")
     fp.close()
-    args = sys.argv
-    try:
-      with self.assertRaises(SystemExit) as ex:
-        sys.argv = [sys.argv[0], "--eval-annotations", "--no-tips", "--processes=1",
-                    "-t=3.8-", fp.path()]
-        main()
-    finally:
-      sys.argv = args
+    with self.assertRaises(SystemExit) as ex:
+      sys.argv = [sys.argv[0], "--eval-annotations", "--no-tips", "--processes=1",
+                  "-t=3.8-", fp.path()]
+      main()
+    sys.argv = [sys.argv[0]]
     self.assertEqual(ex.exception.code, 0)
 
   def test_main_no_rules_hit_target_not_met_violations_mode(self):
