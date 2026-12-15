@@ -891,7 +891,7 @@ class SourceVisitor(ast.NodeVisitor):
       name = node.id
     elif isinstance(node, ast.Attribute):
       # e.g. `typing.List` or `collections.abc.Sequence`; only the leaf matters for builtins.
-      name = dotted_name(self.__get_attribute_name(node)).rsplit(".", maxsplit=1)[-1]
+      name = dotted_name(self.__get_attribute_name(node)).rsplit(".", 1)[-1]
     else:
       return None
     if name in self.__s.builtin_types:
