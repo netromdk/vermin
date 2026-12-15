@@ -99,6 +99,10 @@ Or if installed via `PyPi <https://pypi.python.org/pypi/vermin/>`__::
 
   % yay -S python-vermin
 
+`Debian <https://tracker.debian.org/pkg/python-vermin>`__ (in `testing <https://packages.debian.org/forky/python3-vermin>`__ for ``forky`` and `unstable <https://packages.debian.org/sid/python3-vermin>`__ for ``sid``)::
+
+  % apt install python3-vermin
+
 When using continuous integration (CI) tools, like `Travis CI <https://travis-ci.org/>`_, Vermin can
 be used to check that the minimum required versions didn't change. The following is an excerpt::
 
