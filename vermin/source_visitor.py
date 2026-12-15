@@ -864,6 +864,40 @@ class SourceVisitor(ast.NodeVisitor):
     else:
       self.__s.name_res_type[source].add(target)
 
+  def __remove_function_return(self, name):
+    self.__s.function_returns.pop(name, None)
+
+  def __clear_function_returns_for_target(self, target):
+    if isinstance(target, str):
+      self.__remove_function_return(target)
+      return
+    if isinstance(target, ast.Name):
+      self.__remove_function_return(target.id)
+      return
+    for n in assign_target_walk(target):
+      if isinstance(n, ast.Name):
+        self.__remove_function_return(n.id)
+
+  def __resolve_annotation_type(self, node):
+    """Resolve a type annotation node to a builtin type name, or None if it cannot be resolved.
+
+    Supports plain builtin names (`-> str`) as well as subscripted generics whose base is a builtin
+    (`-> list[str]` -> "list"). Non-builtin annotations (`-> MyClass`, `-> Optional[str]`) return
+    None so that no assumptions are made about the deduced type.
+    """
+    while isinstance(node, ast.Subscript):
+      node = node.value
+    if isinstance(node, ast.Name):
+      name = node.id
+    elif isinstance(node, ast.Attribute):
+      # e.g. `typing.List` or `collections.abc.Sequence`; only the leaf matters for builtins.
+      name = dotted_name(self.__get_attribute_name(node)).rsplit(".", maxsplit=1)[-1]
+    else:
+      return None
+    if name in self.__s.builtin_types:
+      return name
+    return None
+
   def __is_builtin_type(self, name):
     return name in self.__s.builtin_types
 
@@ -946,6 +980,10 @@ class SourceVisitor(ast.NodeVisitor):
     if isinstance(node.value, ast.Call):
       if isinstance(node.value.func, ast.Name):
         value_name = node.value.func.id
+        # If the called function is user-defined and has a resolvable return type annotation, use
+        # that type instead of the function name for type deduction (e.g. `def foo() -> str`).
+        if value_name in self.__s.function_returns:
+          value_name = self.__s.function_returns[value_name]
       elif isinstance(node.value.func, ast.Attribute):
         value_name = dotted_name(self.__get_attribute_name(node.value.func))
 
@@ -1077,6 +1115,8 @@ class SourceVisitor(ast.NodeVisitor):
       col = node.col_offset + 7  # "import" = 6 + 1
       self.__add_module(name.name, line, col)
       self.__add_member(name.name, line, col)
+      bound_name = name.asname if name.asname is not None else name.name.split(".")[0]
+      self.__remove_function_return(bound_name)
       if hasattr(name, "asname") and name.asname is not None:
         self.__s.module_as_name[name.asname] = name.name
         self.__add_user_def(name.asname)
@@ -1116,6 +1156,8 @@ class SourceVisitor(ast.NodeVisitor):
         self.__add_module(comb_name, line, col)
         self.__add_member(comb_name, line, col)
         self.__add_member(name.name, line, col)
+        bound_name = name.asname if name.asname is not None else name.name
+        self.__remove_function_return(bound_name)
       if hasattr(name, "asname") and name.asname is not None:
         self.__s.module_as_name[name.asname] = node.module + "." + name.name
         self.__add_user_def(name.asname)
@@ -1569,6 +1611,7 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     for target in node.targets:
+      self.__clear_function_returns_for_target(target)
       for n in assign_target_walk(target):
         self.__add_user_def_node(n)
     self.__add_name_res_assign_node(node)
@@ -1578,6 +1621,7 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    self.__clear_function_returns_for_target(node.target)
     self.__add_name_res_assign_node(node)
 
     # |=
@@ -1625,6 +1669,7 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    self.__clear_function_returns_for_target(node.target)
     self.__add_name_res_assign_node(node)
     if self.__s.config.eval_annotations():
       self.generic_visit(node)
@@ -1686,6 +1731,18 @@ ast.Call(func=ast.Name)."""
     # Add function name and argument names as user-defs.
     self.__add_user_def(node.name)
 
+    # Remember a statically-resolvable return type annotation so that calls to this function can
+    # take part in type deduction. E.g. `def foo() -> str` allows `foo().removeprefix()` to be
+    # recognized as a `str` member. A redefinition without a resolvable annotation clears any stale
+    # entry so calls no longer assume the previous function's return type.
+    ret_type = None
+    if hasattr(node, "returns") and node.returns:
+      ret_type = self.__resolve_annotation_type(node.returns)
+    if ret_type is not None:
+      self.__s.function_returns[node.name] = ret_type
+    else:
+      self.__remove_function_return(node.name)
+
     # Module-level `__dir__()` is supported by `dir()` and `__getattr__(name)` through lookup since
     # 3.7 but it isn't a version requirement because it has always been possible to define such
     # functions.
@@ -1714,6 +1771,7 @@ ast.Call(func=ast.Name)."""
         self.__check_user_func_decorators(node)
 
     user_defs_copy = self.__s.user_defs.copy()
+    function_returns_copy = self.__s.function_returns.copy()
 
     # Don't visit returns annotations if not evaluating annotations. It is only possible by setting
     # it as None since it always will be visited via the AST functions.
@@ -1724,6 +1782,7 @@ ast.Call(func=ast.Name)."""
     self.generic_visit(node)
 
     self.__s.user_defs = user_defs_copy
+    self.__s.function_returns = function_returns_copy
     if returns_copy:
       node.returns = returns_copy
 
@@ -1823,12 +1882,18 @@ ast.Call(func=ast.Name)."""
       self.__s.generic_class = True
       self.__vvprint("generic class `class C[T]: ...`", versions=[None, (3, 12)])
 
+    function_returns_copy = self.__s.function_returns.copy()
+
     self.__s.seen_class += 1
     self.generic_visit(node)
     # Some nodes aren't visited via `self.generic_visit(node)` so it is done explicitly.
     for n in node.body:
       self.generic_visit(n)
     self.__s.seen_class -= 1
+    self.__s.function_returns = function_returns_copy
+
+    # Clear after restore because a class name binds in the enclosing scope.
+    self.__remove_function_return(node.name)
 
   def visit_NameConstant(self, node):
     if node.value is True or node.value is False:  # pragma: no cover
@@ -1839,6 +1904,7 @@ ast.Call(func=ast.Name)."""
     if self.__is_no_line(node.lineno):
       return
     self.__add_user_def_node(node.target)
+    self.__clear_function_returns_for_target(node.target)
     self.__s.named_exprs = True
     self.__vvprint("named expressions", versions=[None, (3, 8)])
     self.generic_visit(node)
@@ -1866,8 +1932,10 @@ ast.Call(func=ast.Name)."""
     for arg in all_args:
       if arg:
         self.__add_user_def_node(arg)
+        self.__clear_function_returns_for_target(arg)
         if hasattr(arg, "arg"):
           self.__add_user_def_node(arg.arg)
+          self.__clear_function_returns_for_target(arg.arg)
 
     self.generic_visit(node)
 
@@ -1929,8 +1997,9 @@ ast.Call(func=ast.Name)."""
     # Copy current user-defs and add scoped ones. Note that except handler name is an `ast.Name` in
     # py2 and `str` in py3.
     user_defs_copy = self.__s.user_defs.copy()
-    if hasattr(node, "name"):
+    if hasattr(node, "name") and node.name is not None:
       self.__add_user_def_node(node.name)
+      self.__clear_function_returns_for_target(node.name)
 
     # Names used within `except ..:` should be detected as members being used.
     if node.type is not None:
@@ -2023,6 +2092,7 @@ ast.Call(func=ast.Name)."""
     if hasattr(node, "items"):
       for withitem in node.items:
         if hasattr(withitem, "optional_vars") and withitem.optional_vars is not None:
+          self.__clear_function_returns_for_target(withitem.optional_vars)
           for n in assign_target_walk(withitem.optional_vars):
             self.__add_user_def_node(n)
       if len(node.items) > 1:
@@ -2055,6 +2125,7 @@ ast.Call(func=ast.Name)."""
           self.__vvprint("multiple context expressions in a `with` statement with parentheses",
                          line=node.lineno, versions=[None, (3, 9)])
     elif hasattr(node, "optional_vars") and node.optional_vars is not None:  # pragma: no cover
+      self.__clear_function_returns_for_target(node.optional_vars)
       for n in assign_target_walk(node.optional_vars):
         self.__add_user_def_node(n)
 
@@ -2156,6 +2227,21 @@ ast.Call(func=ast.Name)."""
     self.__vvprint("pattern matching", line=node.lineno, versions=[None, (3, 10)])
     self.generic_visit(node)
 
+  def visit_MatchAs(self, node):
+    if node.name is not None:
+      self.__remove_function_return(node.name)
+    self.generic_visit(node)
+
+  def visit_MatchStar(self, node):
+    if node.name is not None:
+      self.__remove_function_return(node.name)
+    self.generic_visit(node)
+
+  def visit_MatchMapping(self, node):
+    if node.rest is not None:
+      self.__remove_function_return(node.rest)
+    self.generic_visit(node)
+
   def visit_MatchValue(self, node):
     has_unary_plus = any(isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.UAdd)
                          for n in ast.walk(node))
@@ -2187,6 +2273,7 @@ ast.Call(func=ast.Name)."""
 
       # Copy current user-defs and add scoped ones.
       user_defs_copy = self.__s.user_defs.copy()
+      self.__clear_function_returns_for_target(node.target)
       for n in assign_target_walk(node.target):
         self.__add_user_def_node(n)
 
@@ -2223,6 +2310,13 @@ ast.Call(func=ast.Name)."""
       self.__s.seen_while += 1
       self.generic_visit(node)
       self.__s.seen_while -= 1
+
+  def visit_Delete(self, node):
+    if self.__is_no_line(node.lineno):
+      return
+    for target in node.targets:
+      self.__clear_function_returns_for_target(target)
+    self.generic_visit(node)
 
   def __handle_Try(self, node):
     if not self.__is_no_line(node.lineno):
