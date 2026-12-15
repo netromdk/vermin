@@ -269,3 +269,29 @@ d = {}
 del d[foo]
 a = foo()
 a.removeprefix('x')"""))
+
+  @VerminTest.skipUnlessVersion(3, 10)
+  def test_return_type_cleared_on_match_rebind(self):
+    self.assertOnlyIn((3, 10), self.detect("""def foo() -> str:
+  return ''
+match 1:
+  case foo:
+    pass
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 10), self.detect("""def foo() -> str:
+  return ''
+match [1, 2]:
+  case [*foo]:
+    pass
+a = foo()
+a.removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 10), self.detect("""def foo() -> str:
+  return ''
+match {'k': 1}:
+  case {**foo}:
+    pass
+a = foo()
+a.removeprefix('x')"""))

@@ -2227,6 +2227,21 @@ ast.Call(func=ast.Name)."""
     self.__vvprint("pattern matching", line=node.lineno, versions=[None, (3, 10)])
     self.generic_visit(node)
 
+  def visit_MatchAs(self, node):
+    if node.name is not None:
+      self.__remove_function_return(node.name)
+    self.generic_visit(node)
+
+  def visit_MatchStar(self, node):
+    if node.name is not None:
+      self.__remove_function_return(node.name)
+    self.generic_visit(node)
+
+  def visit_MatchMapping(self, node):
+    if node.rest is not None:
+      self.__remove_function_return(node.rest)
+    self.generic_visit(node)
+
   def visit_MatchValue(self, node):
     has_unary_plus = any(isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.UAdd)
                          for n in ast.walk(node))
