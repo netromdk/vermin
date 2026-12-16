@@ -1845,15 +1845,33 @@ ast.Call(func=ast.Name)."""
       # Reset to seen yields before function.
       self.__s.seen_yield = seen_yield
 
+  def __has_yield_in_scope(self, node):
+    if hasattr(node, "lineno") and self.__is_no_line(node.lineno):
+      return False
+    if isinstance(node, ast.Yield):
+      return True
+
+    # Skip nested bodies, but scan the full definition header for yields, including annotations
+    # and type parameters. This syntax check is independent of annotation evaluation.
+    nested_scope = isinstance(node, (ast.FunctionDef, ast.Lambda, ast.ClassDef,
+                                     getattr(ast, "AsyncFunctionDef", ast.FunctionDef)))
+    for field, value in ast.iter_fields(node):
+      if nested_scope and field == "body":
+        continue
+      values = value if isinstance(value, list) else [value]
+      if any(isinstance(child, ast.AST) and self.__has_yield_in_scope(child) for child in values):
+        return True
+    return False
+
   def visit_AsyncFunctionDef(self, node):
     seen_await = self.__s.seen_await
     seen_yield = self.__s.seen_yield
     if self.__handle_FunctionDef(node):
       self.__s.coroutines = True
       self.__vvprint("coroutines (async)", line=node.lineno, versions=[None, (3, 5)], plural=True)
-      if self.__s.seen_yield > seen_yield and self.__s.seen_await > seen_await:
+      if any(self.__has_yield_in_scope(statement) for statement in node.body):
         self.__s.async_generator = True
-        self.__vvprint("async generators (await and yield in same func)",
+        self.__vvprint("async generators (yield in async function)",
                        line=node.lineno, versions=[None, (3, 6)], plural=True)
 
       # Reset to seen awaits/yields before async function.
