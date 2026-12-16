@@ -60,6 +60,65 @@ class VerminModuleTests(VerminTest):
 a = foo()
 a.removeprefix('x')"""))
 
+  def test_return_type_used_for_direct_call_type_deduction(self):
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+foo().removeprefix('x')"""))
+
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> bytes:
+  return b''
+foo().removeprefix(b'x')"""))
+
+  def test_return_type_used_for_direct_call_result_in_assignment(self):
+    self.assertOnlyIn((3, 9), self.detect("""def foo() -> str:
+  return ''
+b = foo().removeprefix('x')"""))
+
+  def test_return_type_uses_member_rule_for_direct_call(self):
+    self.assertOnlyIn((3, 7), self.detect("""def foo() -> str:
+  return ''
+foo().isascii()"""))
+
+  def test_return_type_not_deduced_on_direct_call_without_annotation(self):
+    self.assertEqual([(0, 0), (0, 0)], self.detect("""def foo():
+  return ''
+foo().removeprefix('x')"""))
+
+  def test_return_type_not_deduced_on_direct_call_for_unknown_annotation(self):
+    self.assertEqual([None, (3, 0)], self.detect("""class Foo:
+  pass
+def bar() -> Foo:
+  return Foo()
+bar().removeprefix('x')"""))
+
+  def test_return_type_cleared_on_redefinition_for_direct_call(self):
+    self.assertOnlyIn((3, 0), self.detect("""def foo() -> str:
+  return ''
+def foo():
+  return 42
+foo().removeprefix('x')"""))
+
+  def test_return_type_not_leaked_from_class_method_for_direct_call(self):
+    self.assertOnlyIn((3, 0), self.detect("""class C:
+  def get(self) -> str:
+    return ''
+get().removeprefix('x')"""))
+
+  def test_return_type_not_leaked_from_nested_function_for_direct_call(self):
+    self.assertOnlyIn((3, 0), self.detect("""def outer():
+  def inner() -> str:
+    return ''
+  return inner
+inner().removeprefix('x')"""))
+
+  def test_return_type_not_deduced_from_attribute_call_name(self):
+    self.assertOnlyIn((3, 0), self.detect("""def read() -> str:
+  return ''
+class C:
+  def read(self):
+    return 42
+C().read().removeprefix('x')"""))
+
   def test_return_type_not_deduced_without_annotation(self):
     self.assertEqual([(0, 0), (0, 0)], self.detect("""def foo():
   return ''

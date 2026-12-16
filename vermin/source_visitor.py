@@ -969,6 +969,12 @@ class SourceVisitor(ast.NodeVisitor):
     full_name.reverse()
     return full_name
 
+  def __resolve_call_return_type(self, node):
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and \
+       node.func.id in self.__s.function_returns:
+      return self.__s.function_returns[node.func.id]
+    return None
+
   def __add_name_res_assign_node(self, node):
     if not hasattr(node, "value"):
       return  # pragma: no cover
@@ -978,14 +984,14 @@ class SourceVisitor(ast.NodeVisitor):
 
     # If rvalue is a Call.
     if isinstance(node.value, ast.Call):
-      if isinstance(node.value.func, ast.Name):
-        value_name = node.value.func.id
-        # If the called function is user-defined and has a resolvable return type annotation, use
-        # that type instead of the function name for type deduction (e.g. `def foo() -> str`).
-        if value_name in self.__s.function_returns:
-          value_name = self.__s.function_returns[value_name]
-      elif isinstance(node.value.func, ast.Attribute):
-        value_name = dotted_name(self.__get_attribute_name(node.value.func))
+      # If the called function is user-defined and has a resolvable return type annotation, use
+      # that type instead of the function name for type deduction (e.g. `def foo() -> str`).
+      value_name = self.__resolve_call_return_type(node.value)
+      if value_name is None:
+        if isinstance(node.value.func, ast.Name):
+          value_name = node.value.func.id
+        elif isinstance(node.value.func, ast.Attribute):
+          value_name = dotted_name(self.__get_attribute_name(node.value.func))
 
     # If rvalue is an Attribute list
     elif isinstance(node.value, ast.Attribute):
@@ -1336,6 +1342,12 @@ class SourceVisitor(ast.NodeVisitor):
   def visit_Attribute(self, node):
     full_name = self.__get_attribute_name(node)
     line = node.lineno
+
+    # Resolve members on direct calls with a resolvable return annotation.
+    ret_type = self.__resolve_call_return_type(node.value)
+    if ret_type is not None:
+      self.__add_member(dotted_name([ret_type, node.attr]), line)
+
     if len(full_name) > 0:
       dotted = dotted_name(full_name)
       for mod in self.__s.modules:
