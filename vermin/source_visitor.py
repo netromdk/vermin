@@ -1848,7 +1848,7 @@ ast.Call(func=ast.Name)."""
   def __has_yield_in_scope(self, node):
     if hasattr(node, "lineno") and self.__is_no_line(node.lineno):
       return False
-    if isinstance(node, ast.Yield):
+    if isinstance(node, (ast.Yield, ast.YieldFrom)):
       return True
 
     # Skip nested bodies, but scan the full definition header for yields, including annotations
