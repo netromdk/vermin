@@ -891,7 +891,7 @@ class SourceVisitor(ast.NodeVisitor):
       name = node.id
     elif isinstance(node, ast.Attribute):
       # e.g. `typing.List` or `collections.abc.Sequence`; only the leaf matters for builtins.
-      name = dotted_name(self.__get_attribute_name(node)).rsplit(".", maxsplit=1)[-1]
+      name = dotted_name(self.__get_attribute_name(node)).rsplit(".", 1)[-1]
     else:
       return None
     if name in self.__s.builtin_types:
@@ -1053,10 +1053,15 @@ class SourceVisitor(ast.NodeVisitor):
     for target in targets:
       if isinstance(target, ast.Name):
         target_name = target.id
-        if value_name is not None:
-          self.__add_name_res(target_name, value_name)
-        elif type_name is not None:
-          self.__add_name_res_type(target_name, type_name)
+      elif isinstance(target, ast.Attribute) and type_name is not None and \
+           not isinstance(node, ast.AugAssign):
+        target_name = dotted_name(self.__get_attribute_name(target))
+      else:
+        continue
+      if value_name is not None:
+        self.__add_name_res(target_name, value_name)
+      elif type_name is not None:
+        self.__add_name_res_type(target_name, type_name)
 
   def __add_line_col(self, entity, line, col=None):
     if line is not None:
@@ -2197,12 +2202,13 @@ ast.Call(func=ast.Name)."""
         coll_name = node.value.id
       else:
         coll_name = dotted_name(self.__get_attribute_name(node.value))
+      full_coll_name = None
+      if coll_name in self.__s.import_mem_mod:
+        full_coll_name = dotted_name([self.__s.import_mem_mod[coll_name], coll_name])
       if coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
         match(coll_name)
-      elif coll_name in self.__s.import_mem_mod:
-        full_coll_name = dotted_name([self.__s.import_mem_mod[coll_name], coll_name])
-        if full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
-          match(full_coll_name)
+      elif full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
+        match(full_coll_name)
       elif coll_name in self.__s.name_res_type:
         for t in self.__s.name_res_type[coll_name]:
           if t in BUILTIN_GENERIC_ANNOTATION_TYPES:
