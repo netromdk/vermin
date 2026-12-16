@@ -143,6 +143,9 @@ class SourceState:
     # Unary `+` in match literal patterns, e.g. `case +1:`.
     self.unary_plus_match_pattern = False
 
+    # `x ?? y` None-coalescing operator (PEP 824).
+    self.none_coalesce_operator = False
+
     # Imported members of modules, like "exc_clear" of "sys".
     self.import_mem_mod = {}
 
