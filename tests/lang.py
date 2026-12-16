@@ -1587,6 +1587,11 @@ for file in ['foo']:
     self.assertFalse(visitor.builtin_generic_type_annotations())
     self.assertEqual([(0, 0), (0, 0)], visitor.minimum_versions())
 
+    visitor = self.visit("from contextvars import Token as TK\nTK[str]")
+    self.assertFalse(visitor.builtin_generic_type_annotations())
+    self.assertTrue(visitor.maybe_annotations())
+    self.assertEqual([None, (3, 7)], visitor.minimum_versions())
+
     # Instruct to eval annotations even though they aren't directly since that is
     # what this test is about.
     self.config.set_eval_annotations(True)
@@ -1624,6 +1629,36 @@ for file in ['foo']:
     self.assertOnlyIn((3, 9), visitor.minimum_versions())
 
     visitor = self.visit("from collections import ChainMap\nChainMap[str, list[str]]")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    # Aliased imported generic members are resolved via `module_as_name`.
+    visitor = self.visit("from contextvars import Token as TK\nTK[str]")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    visitor = self.visit("from collections import deque as D\nD[str]")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    visitor = self.visit("from collections.abc import Mapping as M\nM[str, int]")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    visitor = self.visit("from collections import deque as D\nx = D[str]()")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    # An alias to a non-generic member must not be reported as a generic annotation.
+    visitor = self.visit("from contextvars import Context as C\nC[str]")
+    self.assertFalse(visitor.builtin_generic_type_annotations())
+
+    # Non-catalog full names still fall through to `name_res_type`.
+    visitor = self.visit("from some_module import Thing as T\nT = dict\nT[str]")
+    self.assertTrue(visitor.builtin_generic_type_annotations())
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+    visitor = self.visit("from some_module import Thing\nThing = dict\nThing[str]")
     self.assertTrue(visitor.builtin_generic_type_annotations())
     self.assertOnlyIn((3, 9), visitor.minimum_versions())
 
