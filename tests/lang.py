@@ -515,6 +515,15 @@ class VerminLanguageTests(VerminTest):
     self.assertOnlyIn((3, 6), visitor.minimum_versions())
 
   @VerminTest.skipUnlessVersion(3, 6)
+  def test_async_generator_yield_from(self):
+    # `yield from` inside `async def` is a syntax error at compile time, but the AST can still be
+    # parsed.
+    visitor = self.visit("async def func():\n  yield from g()")
+    self.assertTrue(visitor.async_generator())
+    self.assertTrue(visitor.yield_from())
+    self.assertOnlyIn((3, 6), visitor.minimum_versions())
+
+  @VerminTest.skipUnlessVersion(3, 6)
   def test_async_generator_nested_scopes(self):
     for body in ("  def inner():\n    yield 1",
                  "  return lambda: (yield 1)",

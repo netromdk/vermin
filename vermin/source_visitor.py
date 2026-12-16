@@ -1840,15 +1840,12 @@ ast.Call(func=ast.Name)."""
     return True
 
   def visit_FunctionDef(self, node):
-    seen_yield = self.__s.seen_yield
-    if self.__handle_FunctionDef(node):
-      # Reset to seen yields before function.
-      self.__s.seen_yield = seen_yield
+    self.__handle_FunctionDef(node)
 
   def __has_yield_in_scope(self, node):
     if hasattr(node, "lineno") and self.__is_no_line(node.lineno):
       return False
-    if isinstance(node, ast.Yield):
+    if isinstance(node, (ast.Yield, ast.YieldFrom)):
       return True
 
     # Skip nested bodies, but scan the full definition header for yields, including annotations
@@ -1865,7 +1862,6 @@ ast.Call(func=ast.Name)."""
 
   def visit_AsyncFunctionDef(self, node):
     seen_await = self.__s.seen_await
-    seen_yield = self.__s.seen_yield
     if self.__handle_FunctionDef(node):
       self.__s.coroutines = True
       self.__vvprint("coroutines (async)", line=node.lineno, versions=[None, (3, 5)], plural=True)
@@ -1874,9 +1870,8 @@ ast.Call(func=ast.Name)."""
         self.__vvprint("async generators (yield in async function)",
                        line=node.lineno, versions=[None, (3, 6)], plural=True)
 
-      # Reset to seen awaits/yields before async function.
+      # Reset to seen awaits before async function.
       self.__s.seen_await = seen_await
-      self.__s.seen_yield = seen_yield
 
   def visit_Lambda(self, node):
     user_defs_copy = self.__s.user_defs.copy()
@@ -1991,7 +1986,6 @@ ast.Call(func=ast.Name)."""
   def visit_Yield(self, node):
     if self.__is_no_line(node.lineno):
       return
-    self.__s.seen_yield += 1
     self.generic_visit(node)
 
   def visit_Raise(self, node):

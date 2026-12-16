@@ -62,7 +62,6 @@ class SourceState:
     self.async_generator = False
     self.async_comprehension = False
     self.async_for = False
-    self.seen_yield = 0
     self.seen_await = 0
     self.await_in_comprehension = False
     self.named_exprs = False
