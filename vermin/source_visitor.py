@@ -2227,10 +2227,15 @@ ast.Call(func=ast.Name)."""
         match(coll_name)
       elif full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
         match(full_coll_name)
-      elif coll_name in self.__s.name_res_type:
-        for t in self.__s.name_res_type[coll_name]:
-          if t in BUILTIN_GENERIC_ANNOTATION_TYPES:
-            match(t)
+      else:
+        if coll_name in self.__s.module_as_name:
+          full_coll_name = self.__s.module_as_name[coll_name]
+        if full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
+          match(full_coll_name)
+        elif coll_name in self.__s.name_res_type:
+          for t in self.__s.name_res_type[coll_name]:
+            if t in BUILTIN_GENERIC_ANNOTATION_TYPES:
+              match(t)
 
     slices_node = node.slice
     if hasattr(ast, 'ExtSlice') and isinstance(slices_node, ast.ExtSlice):  # pragma: no cover
