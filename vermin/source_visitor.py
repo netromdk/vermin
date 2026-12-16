@@ -1846,13 +1846,12 @@ ast.Call(func=ast.Name)."""
     if isinstance(node, ast.Yield):
       return True
 
-    # Nested bodies have their own scope, but their defaults, decorators and class bases are
-    # evaluated in the enclosing scope. The function being checked is passed in as body statements.
+    # Skip nested bodies, but scan the full definition header for yields, including annotations
+    # and type parameters. This syntax check is independent of annotation evaluation.
     nested_scope = isinstance(node, (ast.FunctionDef, ast.Lambda, ast.ClassDef,
                                      getattr(ast, "AsyncFunctionDef", ast.FunctionDef)))
     for field, value in ast.iter_fields(node):
-      if (nested_scope and field in ("body", "type_params")) or \
-         (field == "returns" and not self.__s.config.eval_annotations()):
+      if nested_scope and field == "body":
         continue
       values = value if isinstance(value, list) else [value]
       if any(isinstance(child, ast.AST) and self.__has_yield_in_scope(child) for child in values):

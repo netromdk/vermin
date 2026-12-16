@@ -539,6 +539,26 @@ class VerminLanguageTests(VerminTest):
       self.assertOnlyIn((3, 6), visitor.minimum_versions())
 
   @VerminTest.skipUnlessVersion(3, 6)
+  def test_async_generator_nested_annotations(self):
+    for evaluate in (False, True):
+      self.config.set_eval_annotations(evaluate)
+      for signature in ("inner(x: (yield 1))", "inner() -> (yield 1)"):
+        visitor = self.visit("async def func():\n  def " + signature + ":\n    pass")
+        self.assertTrue(visitor.async_generator())
+        self.assertOnlyIn((3, 6), visitor.minimum_versions())
+
+  @VerminTest.skipUnlessVersion(3, 12)
+  def test_async_generator_nested_type_parameter_bound(self):
+    for header in ("def inner[T: (yield 1)]()", "class Inner[T: (yield 1)]"):
+      visitor = self.visit("async def func():\n  " + header + ":\n    pass")
+      self.assertTrue(visitor.async_generator())
+
+  @VerminTest.skipUnlessVersion(3, 13)
+  def test_async_generator_nested_type_parameter_default(self):
+    visitor = self.visit("async def func():\n  def inner[T=(yield 1)]():\n    pass")
+    self.assertTrue(visitor.async_generator())
+
+  @VerminTest.skipUnlessVersion(3, 6)
   def test_async_generator_excluded_yield(self):
     for body in ("  yield 1  # novermin",
                  "  if condition:  # novermin\n    yield 1"):
