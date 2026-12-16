@@ -4003,3 +4003,114 @@ something.Final
 
   def test_HAS_PSK_TLS13_of_ssl(self):
     self.assertOnlyIn((3, 15), self.detect("from ssl import HAS_PSK_TLS13"))
+
+  def test_HAS_ECH_of_ssl(self):
+    self.assertOnlyIn((3, 16), self.detect("from ssl import HAS_ECH"))
+
+  def test_OPENSSL_API_VERSION_INFO_of_ssl(self):
+    self.assertOnlyIn((3, 16), self.detect("from ssl import OPENSSL_API_VERSION_INFO"))
+
+  def test_bzlib_version_of_bz2(self):
+    self.assertOnlyIn((3, 16), self.detect("from bz2 import bzlib_version"))
+
+  def test_bzlib_version_info_of_bz2(self):
+    self.assertOnlyIn((3, 16), self.detect("from bz2 import bzlib_version_info"))
+
+  def test_FILTER_ARM64_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import FILTER_ARM64"))
+
+  def test_FILTER_RISCV_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import FILTER_RISCV"))
+
+  def test_LZMA_VERSION_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import LZMA_VERSION"))
+
+  def test_LZMA_VERSION_INFO_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import LZMA_VERSION_INFO"))
+
+  def test_lzma_version_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import lzma_version"))
+
+  def test_lzma_version_info_of_lzma(self):
+    self.assertOnlyIn((3, 16), self.detect("from lzma import lzma_version_info"))
+
+  def test_ZSTD_VERSION_of_compression_zstd(self):
+    self.assertOnlyIn((3, 16), self.detect("from compression.zstd import ZSTD_VERSION"))
+
+  def test_ZSTD_VERSION_INFO_of_compression_zstd(self):
+    self.assertOnlyIn((3, 16), self.detect("from compression.zstd import ZSTD_VERSION_INFO"))
+
+  def test_SQLITE_VERSION_of_sqlite3(self):
+    self.assertOnlyIn((3, 16), self.detect("from sqlite3 import SQLITE_VERSION"))
+
+  def test_SQLITE_VERSION_INFO_of_sqlite3(self):
+    self.assertOnlyIn((3, 16), self.detect("from sqlite3 import SQLITE_VERSION_INFO"))
+
+  def test_ZLIB_VERSION_INFO_of_zlib(self):
+    self.assertOnlyIn((3, 16), self.detect("from zlib import ZLIB_VERSION_INFO"))
+
+  def test_zlib_version_of_zlib(self):
+    self.assertOnlyIn((3, 16), self.detect("from zlib import zlib_version"))
+
+  def test_zlib_version_info_of_zlib(self):
+    self.assertOnlyIn((3, 16), self.detect("from zlib import zlib_version_info"))
+
+  def test_LIBMPDEC_VERSION_of_decimal(self):
+    self.assertOnlyIn((3, 16), self.detect("from decimal import LIBMPDEC_VERSION"))
+
+  def test_LIBMPDEC_VERSION_INFO_of_decimal(self):
+    self.assertOnlyIn((3, 16), self.detect("from decimal import LIBMPDEC_VERSION_INFO"))
+
+  def test_libmpdec_version_of_decimal(self):
+    self.assertOnlyIn((3, 16), self.detect("from decimal import libmpdec_version"))
+
+  def test_libmpdec_version_info_of_decimal(self):
+    self.assertOnlyIn((3, 16), self.detect("from decimal import libmpdec_version_info"))
+
+  def test_READLINE_VERSION_INFO_of_readline(self):
+    self.assertOnlyIn((3, 16), self.detect("from readline import READLINE_VERSION_INFO"))
+
+  def test_readline_version_of_readline(self):
+    self.assertOnlyIn((3, 16), self.detect("from readline import readline_version"))
+
+  def test_readline_version_info_of_readline(self):
+    self.assertOnlyIn((3, 16), self.detect("from readline import readline_version_info"))
+
+  def test_BDB_VERSION_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import BDB_VERSION"))
+
+  def test_BDB_VERSION_INFO_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import BDB_VERSION_INFO"))
+
+  def test_bdb_version_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import bdb_version"))
+
+  def test_bdb_version_info_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import bdb_version_info"))
+
+  def test_GDBM_VERSION_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import GDBM_VERSION"))
+
+  def test_GDBM_VERSION_INFO_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import GDBM_VERSION_INFO"))
+
+  def test_gdbm_version_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import gdbm_version"))
+
+  def test_gdbm_version_info_of_dbm_ndbm(self):
+    self.assertOnlyIn((3, 16), self.detect("from dbm.ndbm import gdbm_version_info"))
+
+  def test_VERSION_INFO_of_xml_parsers_expat(self):
+    self.assertOnlyIn((3, 16), self.detect("from xml.parsers.expat import VERSION_INFO"))
+
+  def test_LIBFFI_VERSION_of_ctypes(self):
+    self.assertOnlyIn((3, 16), self.detect("from ctypes import LIBFFI_VERSION"))
+
+  def test_LIBFFI_VERSION_INFO_of_ctypes(self):
+    self.assertOnlyIn((3, 16), self.detect("from ctypes import LIBFFI_VERSION_INFO"))
+
+  def test_libffi_version_of_ctypes(self):
+    self.assertOnlyIn((3, 16), self.detect("from ctypes import libffi_version"))
+
+  def test_libffi_version_info_of_ctypes(self):
+    self.assertOnlyIn((3, 16), self.detect("from ctypes import libffi_version_info"))
