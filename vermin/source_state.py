@@ -158,6 +158,9 @@ class SourceState:
     # `except` or `execpt*` with multiple types without parentheses.
     self.except_multi_without_parens = False
 
+    # `x ?? y` None-coalescing operator (PEP 824).
+    self.none_coalesce_operator = False
+
     # Imported members of modules, like "exc_clear" of "sys".
     self.import_mem_mod = {}
 
