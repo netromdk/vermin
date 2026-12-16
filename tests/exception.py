@@ -240,3 +240,9 @@ from concurrent.interpreters import ExecutionFailed
     self.assertOnlyIn((3, 14),
                       self.detect("from concurrent.futures.interpreter import "
                                   "BrokenInterpreterPool"))
+
+  def test_SSLECHRejectedError_of_ssl(self):
+    self.assertOnlyIn((3, 16), self.detect("from ssl import SSLECHRejectedError"))
+
+  def test_ProxyTunnelError_of_http_client(self):
+    self.assertOnlyIn((3, 16), self.detect("from http.client import ProxyTunnelError"))
