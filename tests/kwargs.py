@@ -5033,3 +5033,172 @@ binascii.b2a_base64(b'', wrapcol=76)
 import binascii
 binascii.unhexlify(b'', ignorechars=b'')
 """))
+
+  def test_stop_value_of_iter(self):
+    self.assertOnlyIn((3, 16), self.detect("iter(f, stop_value=None)"))
+
+  def test_stop_exception_of_iter(self):
+    self.assertOnlyIn((3, 16), self.detect("iter(f, stop_exception=StopIteration)"))
+
+  def test_stop_value_of_aiter(self):
+    self.assertOnlyIn((3, 16), self.detect("aiter(it, stop_value=None)"))
+
+  def test_stop_exception_of_aiter(self):
+    self.assertOnlyIn((3, 16), self.detect("aiter(it, stop_exception=StopAsyncIteration)"))
+
+  def test_order_of_cast_from_memoryview(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+m = memoryview(b'')
+m.cast('B', order='C')
+"""))
+
+  def test_ech_config_of_wrap_socket_from_ssl_SSLContext(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import ssl
+ctx = ssl.SSLContext()
+ctx.wrap_socket(sock, ech_config=None)
+"""))
+
+  def test_ech_config_of_wrap_bio_from_ssl_SSLContext(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import ssl
+ctx = ssl.SSLContext()
+ctx.wrap_bio(None, None, ech_config=None)
+"""))
+
+  def test_eager_tasks_of_run_from_asyncio(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from asyncio import run
+run(main(), eager_tasks=True)
+"""))
+
+  def test_eager_tasks_of_Runner_from_asyncio(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from asyncio import Runner
+Runner(eager_tasks=True)
+"""))
+
+  def test_mode_of_create_unix_server_from_asyncio_loop(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from asyncio import loop
+l = loop()
+l.create_unix_server(cb, mode=None)
+"""))
+
+  def test_buffersize_of_imap_from_multiprocessing_pool_Pool(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from multiprocessing.pool import Pool
+Pool().imap(f, x, buffersize=None)
+"""))
+
+  def test_buffersize_of_imap_unordered_from_multiprocessing_pool_Pool(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from multiprocessing.pool import Pool
+Pool().imap_unordered(f, x, buffersize=None)
+"""))
+
+  def test_force_of_quote_from_shlex(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import shlex
+shlex.quote('x', force=True)
+"""))
+
+  def test_mtime_of_open_from_gzip(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import gzip
+gzip.open('x', mtime=None)
+"""))
+
+  def test_strip_ws_of_decode_from_quopri(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import quopri
+quopri.decode(i, o, strip_ws=True)
+"""))
+
+  def test_strip_ws_of_decodestring_from_quopri(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import quopri
+quopri.decodestring(b'', strip_ws=True)
+"""))
+
+  def test_strip_ws_of_a2b_qp_from_binascii(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+import binascii
+binascii.a2b_qp(b'', strip_ws=True)
+"""))
+
+  def test_limit_of_nameprep_from_encodings_idna(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from encodings.idna import nameprep
+nameprep('x', limit=63)
+"""))
+
+  def test_uid_of_copy_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().copy('1', 'INBOX', uid=True)
+"""))
+
+  def test_uid_of_move_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().move('1', 'INBOX', uid=True)
+"""))
+
+  def test_uid_of_fetch_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().fetch('1', 'ALL', uid=True)
+"""))
+
+  def test_uid_of_store_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().store('1', 'FLAGS', 'X', uid=True)
+"""))
+
+  def test_uid_of_search_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().search(None, 'ALL', uid=True)
+"""))
+
+  def test_uid_of_sort_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().sort('DATE', 'UTF-8', 'ALL', uid=True)
+"""))
+
+  def test_uid_of_thread_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().thread('ORDEREDSUBJECT', 'UTF-8', 'ALL', uid=True)
+"""))
+
+  def test_uid_of_expunge_from_IMAP4_from_imaplib(self):
+    self.assertOnlyIn((3, 16),
+                      self.detect("""
+from imaplib import IMAP4
+IMAP4().expunge(uid=True)
+"""))
