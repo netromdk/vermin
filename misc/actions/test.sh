@@ -36,6 +36,12 @@ else
 
   make test-coverage
 
+  CODE=$?
+  echo "Test exit code: $CODE"
+  if [ $CODE -ne 0 ]; then
+    exit 1
+  fi
+
   # Python 3.7 lacks AST end positions, so much version-gated code and many tests cannot run. The
   # per-job result is structurally below 95%, so skip the upload even though the report is still
   # useful.
