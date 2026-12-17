@@ -3,17 +3,17 @@
 .. |PyPI version| image:: https://badge.fury.io/py/vermin.svg
    :target: https://pypi.python.org/pypi/vermin/
 
-.. |Test Status| image:: https://github.com/netromdk/vermin/workflows/Test/badge.svg?branch=master
-   :target: https://github.com/netromdk/vermin/actions
+.. |Test Status| image:: https://github.com/netromdk/vermin/actions/workflows/test.yml/badge.svg
+   :target: https://github.com/netromdk/vermin/actions/workflows/test.yml
 
-.. |Analyze Status| image:: https://github.com/netromdk/vermin/workflows/Analyze/badge.svg?branch=master
-   :target: https://github.com/netromdk/vermin/actions
+.. |Analyze Status| image:: https://github.com/netromdk/vermin/actions/workflows/analyze.yml/badge.svg
+   :target: https://github.com/netromdk/vermin/actions/workflows/analyze.yml
 
-.. |CodeQL Status| image:: https://github.com/netromdk/vermin/workflows/CodeQL/badge.svg?branch=master
-   :target: https://github.com/netromdk/vermin/security/code-scanning
+.. |CodeQL Status| image:: https://github.com/netromdk/vermin/actions/workflows/codeql-analysis.yml/badge.svg
+   :target: https://github.com/netromdk/vermin/actions/workflows/codeql-analysis.yml
 
-.. |Snyk Status| image:: https://github.com/netromdk/vermin/workflows/Snyk%20Schedule/badge.svg?branch=master
-   :target: https://github.com/netromdk/vermin/actions
+.. |Security Status| image:: https://github.com/netromdk/vermin/actions/workflows/security-check.yml/badge.svg
+   :target: https://github.com/netromdk/vermin/actions/workflows/security-check.yml
 
 .. |Coverage| image:: https://coveralls.io/repos/github/netromdk/vermin/badge.svg?branch=master
    :target: https://coveralls.io/github/netromdk/vermin?branch=master
