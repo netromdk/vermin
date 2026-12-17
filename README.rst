@@ -20,8 +20,11 @@
 
 .. |Commits since last| image:: https://img.shields.io/github/commits-since/netromdk/vermin/latest.svg
 
-.. |Downloads| image:: https://static.pepy.tech/personalized-badge/vermin?period=total&units=international_system&left_color=gray&right_color=blue&left_text=Downloads
+.. |PyPi Downloads| image:: https://static.pepy.tech/personalized-badge/vermin?period=total&units=international_system&left_color=gray&right_color=blue&left_text=PyPi%20Downloads
    :target: https://pepy.tech/project/vermin
+
+.. |Conda Forge Downloads| image:: https://img.shields.io/conda/dn/conda-forge/vermin.svg?label=Conda%20Forge%20Downloads
+   :target: https://anaconda.org/conda-forge/vermin
 
 .. |CII best practices| image:: https://bestpractices.coreinfrastructure.org/projects/6451/badge
    :target: https://bestpractices.coreinfrastructure.org/projects/6451
