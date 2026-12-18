@@ -1,0 +1,38 @@
+name: Docs
+
+# On all pushes to PRs or pushes to specific branches. Not on ALL pushes in general because it will
+# double if pushing to a PR.
+on:
+  pull_request:
+  push:
+    branches:
+      - 'master'
+      - 'dev'
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.15']
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: ${{ matrix.python-version }}
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os}}-pip-docs-${{ hashFiles('**/.docs-requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os}}-pip-docs-
+    - name: Setup
+      run: make setup-docs
+    - name: Check and generate docs
+      run: make docs
