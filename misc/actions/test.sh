@@ -3,8 +3,12 @@ set -x
 
 PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('%d.%d' % (v[0],v[1]))") || exit 1
 
-if [[ $PYTHON_VERSION = 3.0 ||
-      $PYTHON_VERSION = 3.1 ]];
+if [[ $PYTHON_VERSION = 3.0 ]];
+then
+  # Python 3.0 will error with "vermin is a package and cannot be directly executed" if run via
+  # `python -m vermin` so run it directly instead.
+  make test-self-direct test-tests-direct
+elif [[ $PYTHON_VERSION = 3.1 ]];
 then
   make test-self test-tests
 elif [[ $PYTHON_VERSION = 3.2 ||

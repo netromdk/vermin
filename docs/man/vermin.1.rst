@@ -310,7 +310,7 @@ Check the minimum compatible versions:
 
 .. code-block:: console
 
-  % ./vermin.py vermin
+  % python -m vermin vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
 
@@ -318,7 +318,7 @@ Check if the target version is supported:
 
 .. code-block:: console
 
-  % ./vermin.py -t=3.3 vermin
+  % python -m vermin -t=3.3 vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
   Target versions not met:   3.3
@@ -329,7 +329,7 @@ List the unique versions required by the code:
 
 .. code-block:: console
 
-  % ./vermin.py --versions vermin
+  % python -m vermin --versions vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
   Version range:             2.0, 2.6, 2.7, 3.0
@@ -338,7 +338,7 @@ Show the versions required for each file:
 
 .. code-block:: console
 
-  % ./vermin.py -v examples
+  % python -m vermin -v examples
   Detecting python files..
   Analyzing 6 files using 8 processes..
                /path/to/examples/formatv2.py
@@ -354,7 +354,7 @@ Show which code elements constitute the requirements:
 
 .. code-block:: console
 
-  % ./vermin.py -vv /path/to/examples/abc.py
+  % python -m vermin -vv /path/to/examples/abc.py
   Detecting python files..
   Analyzing using 8 processes..
   !2, 3.4      /path/to/examples/abc.py
@@ -368,7 +368,7 @@ Show the line and column numbers of the requirements:
 
 .. code-block:: console
 
-  % ./vermin.py -vvv /path/to/examples/abc.py
+  % python -m vermin -vvv /path/to/examples/abc.py
   Detecting python files..
   Analyzing using 8 processes..
   !2, 3.4      /path/to/examples/abc.py
@@ -382,7 +382,7 @@ Output the results in a machine-readable format:
 
 .. code-block:: console
 
-  % ./vermin.py -f parsable /path/to/examples/abc.py
+  % python -m vermin -f parsable /path/to/examples/abc.py
   /path/to/examples/abc.py:1:7:2.6:3.0:'abc' module
   /path/to/examples/abc.py:2::!2:3.4:'abc.ABC' member
   /path/to/examples/abc.py:::!2:3.4:
