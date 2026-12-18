@@ -103,7 +103,7 @@ coverage-report:
 
 define docs_rule
 $(1): $(1).rst
-	$(RSTMAN) --validate --strict --verbose $(1).rst $(1)
+	$(RSTMAN) --validate --strict --verbose --pep-references $(1).rst $(1)
 endef
 
 $(foreach manpage,$(MANPAGES),$(eval $(call docs_rule,$(manpage))))
