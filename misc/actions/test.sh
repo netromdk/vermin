@@ -6,7 +6,7 @@ PYTHON_VERSION=$(python -c "import sys;v=sys.version_info;print('%d.%d' % (v[0],
 if [[ $PYTHON_VERSION = 3.0 ||
       $PYTHON_VERSION = 3.1 ]];
 then
-  make test-self
+  make test-self test-tests
 elif [[ $PYTHON_VERSION = 3.2 ||
         $PYTHON_VERSION = 3.3 ||
         $PYTHON_VERSION = 3.4 ||
