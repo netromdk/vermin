@@ -19,7 +19,7 @@ def has_automatic_fields(fmt):
     for _, field_name, format_spec, _ in string.Formatter().parse(fmt))
 
 def project_files():
-  files = [os.path.join(ROOT_DIR, "vermin.py")]
+  files = []
   for root, _, names in os.walk(os.path.join(ROOT_DIR, "vermin")):
     files.extend(os.path.join(root, name) for name in names if name.endswith(".py"))
   return sorted(files)
