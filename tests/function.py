@@ -5226,3 +5226,90 @@ from test.support import check_disallow_instantiation
 
   def test_b2a_base85_of_binascii(self):
     self.assertOnlyIn((3, 15), self.detect("from binascii import b2a_base85"))
+
+  def test_acospi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import acospi"))
+
+  def test_asinpi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import asinpi"))
+
+  def test_atan2pi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import atan2pi"))
+
+  def test_atanpi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import atanpi"))
+
+  def test_cospi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import cospi"))
+
+  def test_sinpi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import sinpi"))
+
+  def test_tanpi_from_math(self):
+    self.assertOnlyIn((3, 16), self.detect("from math import tanpi"))
+
+  def test_pidfd_getfd_from_os(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import os
+os.pidfd_getfd()
+"""))
+
+  def test_next_network_of_ipaddress_IPv4Network(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import ipaddress
+ipaddress.IPv4Network().next_network()
+"""))
+
+  def test_prev_network_of_ipaddress_IPv4Network(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import ipaddress
+ipaddress.IPv4Network().prev_network()
+"""))
+
+  def test_next_network_of_ipaddress_IPv6Network(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import ipaddress
+ipaddress.IPv6Network().next_network()
+"""))
+
+  def test_prev_network_of_ipaddress_IPv6Network(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import ipaddress
+ipaddress.IPv6Network().prev_network()
+"""))
+
+  def test_peek_of_io_BytesIO(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import io
+io.BytesIO().peek()
+"""))
+
+  def test_remove_of_zipfile_ZipFile(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import zipfile
+zipfile.ZipFile().remove()
+"""))
+
+  def test_repack_of_zipfile_ZipFile(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+import zipfile
+zipfile.ZipFile().repack()
+"""))
+
+  def test_id_from_imaplib_IMAP4(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+from imaplib import IMAP4
+IMAP4().id()
+"""))
+
+  def test_login_plain_from_imaplib_IMAP4(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+from imaplib import IMAP4
+IMAP4().login_plain()
+"""))
+
+  def test_move_from_imaplib_IMAP4(self):
+    self.assertOnlyIn((3, 16), self.detect("""
+from imaplib import IMAP4
+IMAP4().move()
+"""))
