@@ -20,7 +20,7 @@ pylint==4.0.9
 pyproject_hooks==1.2.0
 pyroma==5.0
 PyYAML==6.0.3
-requests==2.32.5
+requests==2.33.0
 rich==14.2.0
 setuptools==80.9.0
 stevedore==5.5.0
