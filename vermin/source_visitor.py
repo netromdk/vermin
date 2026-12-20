@@ -12,7 +12,7 @@ from .rules import STRFTIME_REQS, BYTES_REQS, ARRAY_TYPECODE_REQS, CODECS_ERROR_
 from .utility import dotted_name, reverse_range, combine_versions, compare_requirements
 
 STRFTIME_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.#\s\+]|\d(?!f))*([1-6]f|\w)")
-BYTES_DIRECTIVE_REGEX = STRFTIME_DIRECTIVE_REGEX
+BYTES_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.\d#\s\+])*(\w)")
 STR_27_FORMAT_REGEX = re.compile(r"(?<!{){}(?!})")
 WITH_PAREN_REGEX = re.compile(r"with[\s\\]*\(")
 
