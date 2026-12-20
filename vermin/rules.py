@@ -4385,6 +4385,12 @@ def KWARGS_REQS(config):
 
 # datetime+time strftime/strptime requirements: directive -> requirements
 STRFTIME_REQS = {
+  "1f": (None, (3, 16)),
+  "2f": (None, (3, 16)),
+  "3f": (None, (3, 16)),
+  "4f": (None, (3, 16)),
+  "5f": (None, (3, 16)),
+  "6f": (None, (3, 16)),
   "G": (None, (3, 6)),
   "V": (None, (3, 6)),
   "f": ((2, 6), (3, 0)),
