@@ -22,7 +22,7 @@ pyroma==5.0
 PyYAML==6.0.3
 requests==2.33.0
 rich==14.2.0
-setuptools==80.9.0
+setuptools==84.1.0
 stevedore==5.5.0
 tomlkit==0.13.3
 trove-classifiers==2025.9.11.17
