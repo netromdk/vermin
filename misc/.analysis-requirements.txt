@@ -15,7 +15,7 @@ packaging==25.0
 platformdirs==4.5.0
 pycodestyle==2.14.0
 pyflakes==3.4.0
-Pygments==2.19.2
+Pygments==2.20.0
 pylint==4.0.9
 pyproject_hooks==1.2.0
 pyroma==5.0
