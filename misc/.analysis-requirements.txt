@@ -26,5 +26,5 @@ setuptools==80.9.0
 stevedore==5.5.0
 tomlkit==0.13.3
 trove-classifiers==2025.9.11.17
-urllib3==2.5.0
+urllib3==2.8.0
 vulture==2.14
