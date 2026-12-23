@@ -1,17 +1,22 @@
-VERMIN_FILES=vermin vermin.py
 TEST_FILES=tests runtests.py
 OTHER_FILES=count.py
 MODULES=vermin tests
-TOP_LEVEL_FILES=${MODULES} vermin.py runtests.py ${OTHER_FILES}
+TOP_LEVEL_FILES=${MODULES} runtests.py ${OTHER_FILES}
 SEMGREP_CMD=semgrep ci --metrics off --timeout 60 --verbose
 MANPAGES=docs/man/vermin.1 docs/man/vermin.ini.5
 RSTMAN ?= rst2man
 
 test-self:
-	./vermin.py --violations -q -t=3 ${VERMIN_FILES}
+	python -m vermin --violations -q -t=3 vermin
+
+test-self-direct:
+	python -c "import vermin; vermin.main()" --violations -q -t=3 vermin
 
 test-tests:
-	./vermin.py --violations -q -t=3.2- ${TEST_FILES}
+	python -m vermin --violations -q -t=3.2- ${TEST_FILES}
+
+test-tests-direct:
+	python -c "import vermin; vermin.main()" --violations -q -t=3.2- ${TEST_FILES}
 
 test: test-self test-tests
 	./runtests.py
@@ -19,7 +24,7 @@ test: test-self test-tests
 count:
 	./count.py
 	@echo "Tests: `grep -ri 'def test_' tests | wc -l | xargs`"
-	@echo "Vermin SLOC: `sloccount vermin/ vermin.py 2>/dev/null | grep 'python:' | xargs`"
+	@echo "Vermin SLOC: `sloccount vermin/ 2>/dev/null | grep 'python:' | xargs`"
 	@echo "Tests  SLOC: `sloccount tests/ runtests.py 2>/dev/null | grep 'python:' | xargs`"
 
 setup-venv: clean-venv
@@ -71,7 +76,7 @@ static-analysis:
 	vulture --min-confidence 70 --sort-by-size ${TOP_LEVEL_FILES}
 
 check-unused:
-	vulture --sort-by-size ${VERMIN_FILES}
+	vulture --sort-by-size vermin
 
 security-check:
 	bandit -r -s B101 ${MODULES}
@@ -96,7 +101,7 @@ check-all: check security-check
 
 test-coverage:
 	coverage run --source=vermin,tests runtests.py
-	coverage run --append --source=vermin ./vermin.py -v -t=3 vermin.py vermin
+	coverage run --append --source=vermin -m vermin -v -t=3 vermin
 
 coverage-report:
 	coverage report -m

@@ -77,10 +77,9 @@ Usage
 
 It is fairly straightforward to use Vermin.
 
-Running it from the repository either directly or through specific interpreter::
+Running it directly from the repository::
 
-  % ./vermin.py /path/to/your/project        # (1) executing via `/usr/bin/env python`
-  % python3 vermin.py /path/to/your/project  # (2) specifically `python3`
+  % python -m vermin /path/to/your/project
 
 Or if installed via `PyPi <https://pypi.python.org/pypi/vermin/>`__::
 
@@ -228,23 +227,23 @@ Examples
 
 .. code-block:: console
 
-  % ./vermin.py vermin
+  % python -m vermin vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
 
-  % ./vermin.py -t=3.3 vermin
+  % python -m vermin -t=3.3 vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
   Target versions not met:   3.3
   % echo $?
   1
 
-  % ./vermin.py --versions vermin
+  % python -m vermin --versions vermin
   Minimum required versions: 3.0
   Incompatible versions:     2.x
   Version range:             2.0, 2.6, 2.7, 3.0
 
-  % ./vermin.py -v examples
+  % python -m vermin -v examples
   Detecting python files..
   Analyzing 6 files using 8 processes..
                /path/to/examples/formatv2.py
@@ -256,7 +255,7 @@ Examples
   Minimum required versions:   3.4
   Incompatible versions:       2.x
 
-  % ./vermin.py -vv /path/to/examples/abc.py
+  % python -m vermin -vv /path/to/examples/abc.py
   Detecting python files..
   Analyzing using 8 processes..
   !2, 3.4      /path/to/examples/abc.py
@@ -266,7 +265,7 @@ Examples
   Minimum required versions: 3.4
   Incompatible versions:     2.x
 
-  % ./vermin.py -vvv /path/to/examples/abc.py
+  % python -m vermin -vvv /path/to/examples/abc.py
   Detecting python files..
   Analyzing using 8 processes..
   !2, 3.4      /path/to/examples/abc.py
@@ -276,7 +275,7 @@ Examples
   Minimum required versions: 3.4
   Incompatible versions:     2.x
 
-  % ./vermin.py -f parsable /path/to/examples/abc.py
+  % python -m vermin -f parsable /path/to/examples/abc.py
   /path/to/examples/abc.py:1:7:2.6:3.0:'abc' module
   /path/to/examples/abc.py:2::!2:3.4:'abc.ABC' member
   /path/to/examples/abc.py:::!2:3.4:
@@ -302,7 +301,7 @@ inconclusivity.
   all()            # 2.5, 3.0
   enumerate()      # 2.3, 3.0
 
-  % ./vermin.py -t=2.4- -t=3 --violations test.py ; echo $?
+  % python -m vermin -t=2.4- -t=3 --violations test.py ; echo $?
   Detecting python files..
   Analyzing using 8 processes..
   2.7, 3.2     test.py
@@ -419,7 +418,7 @@ Inspection of example output
 
 .. code-block:: console
 
-  % ./vermin.py -f parsable /path/to/project
+  % python -m vermin -f parsable /path/to/project
   /path/to/project/abc.py:1:7:2.6:3.0:'abc' module
   /path/to/project/abc.py:2::!2:3.4:'abc.ABC' member
   /path/to/project/abc.py:::!2:3.4:
