@@ -12,7 +12,7 @@ fi
 
 if ! hash pyprof2calltree 2>/dev/null; then
   echo "Required program not found: pyprof2calltree"
-  echo "$ pip3 install pyprof2calltree && rehash"
+  echo "$ pip install pyprof2calltree && rehash"
   exit 1
 fi
 
