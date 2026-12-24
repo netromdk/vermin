@@ -10,6 +10,9 @@ TYPE_ALIAS_STMT = re.compile(r"type\s+(\w+)\s+(\[.+?\]\s+)?=\s+(.+)")
 # 'case' pattern-clause containing a unary '+' before a number literal
 UNARY_PLUS_MATCH_PATTERN = re.compile(r"case\s[^:]*\+\s*[0-9.]")
 
+# None-coalescing operator `??`
+NONE_COALESCE_OPERATOR = re.compile(r"\?\?")
+
 class Parser:
   def __init__(self, source, path=None):
     self.__source = source
@@ -109,6 +112,14 @@ class Parser:
       if lmsg == "invalid syntax" and UNARY_PLUS_MATCH_PATTERN.search(text) is not None:
         msg = "info: unary `+` in match literal pattern `{0}`".format(text)
         versions = [None, (3, 15)]
+        return (None, versions, set(), format_error(msg, versions))
+
+      # None-coalescing operator `??`.
+      # NOTE: This is only triggered with Python 3.15 or older.
+      if lmsg == "invalid syntax" and NONE_COALESCE_OPERATOR.search(text) is not None and \
+         0 <= err.offset < len(text) and text[err.offset] == "?":
+        msg = "info: None-coalescing operator `{0}`".format(text)
+        versions = [None, (3, 16)]
         return (None, versions, set(), format_error(msg, versions))
 
       min_versions = [(0, 0), (0, 0)]
