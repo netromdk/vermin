@@ -3,7 +3,7 @@
 # parsing.
 
 PROF_FILE=/tmp/out.prof
-PYTHONPATH="$(dirname $0):${PYTHONPATH}"
+PYTHONPATH="$(dirname "$0"):${PYTHONPATH}"
 
 if [ $# -eq 0 ]; then
   echo "usage: $0 <files to analyze with Vermin>"
@@ -17,5 +17,5 @@ if ! hash pyprof2calltree 2>/dev/null; then
 fi
 
 set -x
-time python3 -m cProfile -o "${PROF_FILE}" -m vermin -q -p=1 $@ && \
+time python3 -m cProfile -o "${PROF_FILE}" -m vermin -q -p=1 "$@" && \
   pyprof2calltree -k -i "${PROF_FILE}"
