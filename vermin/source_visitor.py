@@ -279,6 +279,9 @@ class SourceVisitor(ast.NodeVisitor):
   def generic_class(self):
     return self.__s.generic_class
 
+  def generic_function(self):
+    return self.__s.generic_function
+
   def unpacking_in_comprehension(self):
     return self.__s.unpacking_in_comprehension
 
@@ -555,6 +558,10 @@ class SourceVisitor(ast.NodeVisitor):
 
     if self.generic_class():
       mins = self.__add_versions_entity(mins, (None, (3, 12)), "generic class `class C[T]: ...`")
+
+    if self.generic_function():
+      mins = self.__add_versions_entity(mins, (None, (3, 12)),
+                                        "generic function `def f[T](): ...`")
 
     if self.unpacking_in_comprehension():
       mins = self.__add_versions_entity(mins, (None, (3, 15)),
@@ -1786,6 +1793,11 @@ ast.Call(func=ast.Name)."""
         self.__vvprint("function decorators", line=deco_line, versions=[(2, 4), (3, 0)])
         self.__check_relaxed_decorators(node)
         self.__check_user_func_decorators(node)
+
+    if sys.version_info >= (3, 12) and len(node.type_params) > 0:
+      self.__s.generic_function = True
+      self.__vvprint("generic function `def f[T](): ...`", line=node.lineno,
+                     versions=[None, (3, 12)])
 
     user_defs_copy = self.__s.user_defs.copy()
     function_returns_copy = self.__s.function_returns.copy()

@@ -2641,6 +2641,23 @@ class Foo:
 """)
     self.assertFalse(visitor.generic_class())
 
+  @VerminTest.skipUnlessVersion(3, 12)
+  def test_generic_function(self):
+    for code in ("def foo[T](x: T) -> T:\n  return x",
+                 "async def foo[T]():\n  pass",
+                 "def foo[*Ts]():\n  pass",
+                 "def foo[**P]():\n  pass",
+                 "class A:\n  def foo[T: int](self):\n    pass"):
+      visitor = self.visit(code)
+      self.assertTrue(visitor.generic_function(), msg=code)
+      self.assertOnlyIn((3, 12), visitor.minimum_versions())
+
+    visitor = self.visit("def foo():\n  pass")
+    self.assertFalse(visitor.generic_function())
+
+    visitor = self.visit("def foo[T]():  # novermin\n  pass")
+    self.assertFalse(visitor.generic_function())
+
   @VerminTest.skipUnlessVersion(3, 10)
   def test_unary_plus_match_pattern(self):
     self.assertEqual([None, (3, 15)], self.detect("""
