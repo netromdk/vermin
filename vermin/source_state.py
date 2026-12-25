@@ -125,6 +125,9 @@ class SourceState:
     # `class C[T]: ...`
     self.generic_class = False
 
+    # `def f[T](): ...`
+    self.generic_function = False
+
     # `t'text {var}'`
     self.template_string_literal = False
 
