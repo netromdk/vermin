@@ -89,7 +89,7 @@ class Config:
   @staticmethod
   def parse_file(path):
     try:
-      with open(path, mode="r", encoding="utf-8") as fp:
+      with open(path, mode="r", encoding="utf-8-sig") as fp:  # Tolerate UTF-8 BOM.
         return Config.parse_fp(fp, filename=path)
     except Exception as ex:
       print("Could not load config file: {0}".format(path))
@@ -240,7 +240,7 @@ folders until root or project boundaries are reached. Each candidate is checked 
           try:
             cp = ConfigParser()
             parse_success_files = cp.read(look_for) if sys.version_info < (3, 2) \
-              else cp.read(look_for, encoding="utf-8")  # novm
+              else cp.read(look_for, encoding="utf-8-sig")  # novm
             if look_for in parse_success_files and cp.has_section(CONFIG_SECTION):
               return look_for
           except ParsingError:  # pragma: no cover
@@ -303,7 +303,7 @@ folders until root or project boundaries are reached. Each candidate is checked 
 
   def add_exclusion_file(self, filename):
     try:
-      with open(filename, mode="r", encoding="utf-8") as f:
+      with open(filename, mode="r", encoding="utf-8-sig") as f:
         for line in f.readlines():
           self.add_exclusion(line.strip())
     except Exception as ex:
