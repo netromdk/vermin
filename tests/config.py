@@ -512,6 +512,31 @@ targets = 4.0
     config = Config.parse_file(fp.path())
     self.assertIsNone(config)
 
+  def test_parse_file_utf8_bom(self):
+    fp = ScopedTemporaryFile()
+    fp.write(b"\xef\xbb\xbf[vermin]\nexclusions = foo.bar\n")
+    fp.close()
+    config = Config.parse_file(fp.path())
+    self.assertIsNotNone(config)
+    self.assertEqual(["foo.bar"], config.exclusions())
+
+  def test_add_exclusion_file_utf8_bom(self):
+    fp = ScopedTemporaryFile()
+    fp.write(b"\xef\xbb\xbffoo.bar\nbaz.qux\n")
+    fp.close()
+    self.config.add_exclusion_file(fp.path())
+    self.assertEqual(["baz.qux", "foo.bar"], self.config.exclusions())
+
+  def test_detect_config_file_utf8_bom(self):
+    tmp_fld = mkdtemp(prefix="vermin")
+    try:
+      path = os.path.join(tmp_fld, CONFIG_FILE_NAMES[0])
+      with open(path, mode="wb") as fp:
+        fp.write(b"\xef\xbb\xbf[vermin]\nquiet = 1\n")
+      self.assertEqual(path, Config.detect_config_file(tmp_fld))
+    finally:
+      rmtree(tmp_fld)
+
   def test_parse_file_strips_line_whitespace(self):
     fp = ScopedTemporaryFile()
     fp.write(b"[vermin]\nexclusions = foo.bar\n  baz.qux  \n  more.stuff\n")
