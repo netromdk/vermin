@@ -1,3 +1,5 @@
+from functools import wraps
+
 from .backports import Backports
 
 def bp(name, config):
@@ -12,7 +14,21 @@ def bpv(name, default_mins, config):
       return mins
   return default_mins
 
+def _cached_rules(func):
+  """Cache rule dicts by the config's backports."""
+  cache = {}
+
+  @wraps(func)
+  def wrapper(config):
+    key = frozenset(config.backports())
+    if key not in cache:
+      cache[key] = func(config)
+    return cache[key]
+
+  return wrapper
+
 # Module requirements: name -> min version per major or None if N.A.
+@_cached_rules
 def MOD_REQS(config):
   return {
     "BaseHTTPServer": ((2, 0), None),
@@ -212,6 +228,7 @@ def MOD_REQS(config):
    }
 
 # Module member requirements: member -> (module, requirements)
+@_cached_rules
 def MOD_MEM_REQS(config):
   return {
     # Builtin classes
@@ -3254,6 +3271,7 @@ def MOD_MEM_REQS(config):
 # Notes:
 #  `bytes.decode(encoding, errors)` and `bytearray.decode(encoding, errors)`
 #  are documented to be in 3.1 but they do not actually work, they work on 3.2+
+@_cached_rules
 def KWARGS_REQS(config):
   return {
     ("BaseHTTPServer.BaseHTTPRequestHandler.date_time_string", "timestamp"): ((2, 5), None),

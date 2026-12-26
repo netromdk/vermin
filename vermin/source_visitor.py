@@ -16,6 +16,10 @@ BYTES_DIRECTIVE_REGEX = STRFTIME_DIRECTIVE_REGEX
 STR_27_FORMAT_REGEX = re.compile(r"(?<!{){}(?!})")
 WITH_PAREN_REGEX = re.compile(r"with[\s\\]*\(")
 
+# `AnnAssign` was added in Python 3.6. When used with `isinstance()`, an empty tuple is employed
+# such that it, correctly, fails the check on older versions.
+ANN_ASSIGN = getattr(ast, "AnnAssign", ())
+
 def is_int_node(node):
   if sys.version_info >= (3, 8):
     return (isinstance(node, getattr(ast, "Constant")) and isinstance(node.value, int)) or \
@@ -1928,9 +1932,11 @@ ast.Call(func=ast.Name)."""
 
     self.__s.seen_class += 1
     self.generic_visit(node)
-    # Some nodes aren't visited via `self.generic_visit(node)` so it is done explicitly.
+    # `visit_AnnAssign` doesn't call `generic_visit` when annotations aren't evaluated, so annotated
+    # assignment values inside class bodies would otherwise be missed.
     for n in node.body:
-      self.generic_visit(n)
+      if isinstance(n, ANN_ASSIGN):
+        self.generic_visit(n)
     self.__s.seen_class -= 1
     self.__s.function_returns = function_returns_copy
 

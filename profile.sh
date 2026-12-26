@@ -3,7 +3,8 @@
 # parsing.
 
 PROF_FILE=/tmp/out.prof
-PYTHONPATH="$(dirname $0):${PYTHONPATH}"
+PYTHONPATH="$(dirname "$0"):${PYTHONPATH}"
+PYTHONBIN="${PYTHONBIN:-python}"
 
 if [ $# -eq 0 ]; then
   echo "usage: $0 <files to analyze with Vermin>"
@@ -12,10 +13,10 @@ fi
 
 if ! hash pyprof2calltree 2>/dev/null; then
   echo "Required program not found: pyprof2calltree"
-  echo "$ pip3 install pyprof2calltree && rehash"
+  echo "$ pip install pyprof2calltree && rehash"
   exit 1
 fi
 
 set -x
-time python3 -m cProfile -o "${PROF_FILE}" -m vermin -q -p=1 $@ && \
+time ${PYTHONBIN} -m cProfile -o "${PROF_FILE}" -m vermin -q -p=1 "$@" && \
   pyprof2calltree -k -i "${PROF_FILE}"
