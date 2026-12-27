@@ -5068,3 +5068,50 @@ binascii.b2a_base64(b'', wrapcol=76)
 import binascii
 binascii.unhexlify(b'', ignorechars=b'')
 """))
+
+  def test_closed_of_typing_TypedDict(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+from typing import TypedDict
+class Movie(TypedDict, closed=True):
+  pass
+"""))
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+from typing import TypedDict
+Movie = TypedDict('Movie', {'name': str}, closed=True)
+"""))
+
+  def test_extra_items_of_typing_TypedDict(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+from typing import TypedDict
+class Movie(TypedDict, extra_items=int):
+  pass
+"""))
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+from typing import TypedDict
+Movie = TypedDict('Movie', {'name': str}, extra_items=int)
+"""))
+
+  def test_closed_of_typing_TypedDict_qualified_and_alias(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+import typing
+class Movie(typing.TypedDict, closed=True):
+  pass
+"""))
+    self.assertOnlyIn((3, 15),
+                      self.detect("""
+from typing import TypedDict as TD
+class Movie(TD, closed=True):
+  pass
+"""))
+
+  def test_typing_TypedDict_module_alias(self):
+    self.assertOnlyIn((3, 15), self.detect("import typing as t\n"
+                                           "class Movie(t.TypedDict, extra_items=int): pass"))
+
+  def test_unrelated_class_keywords(self):
+    self.assertNotIn((3, 15), self.detect("class Movie(Base, closed=True, extra_items=int): pass"))

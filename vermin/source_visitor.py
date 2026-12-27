@@ -1944,6 +1944,23 @@ ast.Call(func=ast.Name)."""
         if keyword.arg == "metaclass":
           self.__s.metaclass_class_keyword = True
           self.__vvprint("'metaclass' class keyword", versions=[None, (3, 0)])
+        elif keyword.arg in ("closed", "extra_items"):
+          for base in node.bases:
+            if isinstance(base, ast.Name):
+              base_name = base.id
+              if base_name in self.__s.module_as_name:
+                base_name = self.__s.module_as_name[base_name]
+              elif base_name in self.__s.name_res:
+                base_name = self.__s.name_res[base_name]
+            else:
+              parts = self.__get_attribute_name(base)
+              base_name = dotted_name(parts) if parts else None
+            if base_name:
+              self.__s.function_name_stack.append(base_name)
+              try:
+                self.visit_keyword(keyword)
+              finally:
+                self.__s.function_name_stack.pop()
 
     if sys.version_info >= (3, 12) and len(node.type_params) > 0:
       self.__s.generic_class = True

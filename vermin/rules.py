@@ -4240,6 +4240,8 @@ def KWARGS_REQS(config):
     ("typing.ParamSpec", "default"): (None, (3, 13)),
     ("typing.TypeVar", "default"): (None, (3, 13)),
     ("typing.TypeVarTuple", "default"): (None, (3, 13)),
+    ("typing.TypedDict", "closed"): (None, (3, 15)),
+    ("typing.TypedDict", "extra_items"): (None, (3, 15)),
     ("typing.get_type_hints", "include_extras"): (None, (3, 9)),
     ("unittest.TestCase.assertAlmostEqual", "delta"): ((2, 7), (3, 2)),
     ("unittest.TestCase.assertLogs", "formatter"): (None, (3, 15)),
