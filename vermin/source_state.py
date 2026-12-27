@@ -146,6 +146,9 @@ class SourceState:
     # Unary `+` in match literal patterns, e.g. `case +1:`.
     self.unary_plus_match_pattern = False
 
+    # `except` or `execpt*` with multiple types without parentheses.
+    self.except_multi_without_parens = False
+
     # Imported members of modules, like "exc_clear" of "sys".
     self.import_mem_mod = {}
 

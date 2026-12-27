@@ -297,6 +297,9 @@ class SourceVisitor(ast.NodeVisitor):
   def unary_plus_match_pattern(self):
     return self.__s.unary_plus_match_pattern
 
+  def except_multi_without_parens(self):
+    return self.__s.except_multi_without_parens
+
   def __get_source_line(self, line, col=0):
     if self.__s.source is None:
       return None  # pragma: no cover
@@ -578,6 +581,11 @@ class SourceVisitor(ast.NodeVisitor):
     if self.unary_plus_match_pattern():
       mins = self.__add_versions_entity(mins, (None, (3, 15)),
                                         "unary `+` in match literal pattern")
+
+    if self.except_multi_without_parens():
+      mins = self.__add_versions_entity(
+        mins, (None, (3, 14)), "`except` or `except*` with multiple types without parentheses"
+      )
 
     for directive in self.strftime_directives():
       if directive in STRFTIME_REQS:
@@ -2366,14 +2374,27 @@ ast.Call(func=ast.Name)."""
     self.generic_visit(node)
 
   def __handle_Try(self, node):
-    if not self.__is_no_line(node.lineno):
-      if hasattr(node, "finalbody"):
-        self.__s.try_finally.append((self.__s.seen_for, self.__s.seen_while))
-        for stm in node.finalbody:
-          self.visit(stm)
-        if len(self.__s.try_finally) > 0:
-          self.__s.try_finally.pop()
-      self.generic_visit(node)
+    if self.__is_no_line(node.lineno):
+      return
+
+    if sys.version_info >= (3, 14) and hasattr(node, "handlers"):
+      for handler in node.handlers:
+        if isinstance(handler, ast.ExceptHandler) and isinstance(handler.type, ast.Tuple) \
+          and len(handler.type.elts) > 1:
+          seg = ast.get_source_segment(self.__s.source, handler.type)  # novm
+          if seg is not None and not seg.strip().startswith("("):
+            self.__s.except_multi_without_parens = True
+            self.__vvprint("`except` or `except*` with multiple types without parentheses",
+                           line=handler.type.lineno, versions=[None, (3, 14)])
+
+    if hasattr(node, "finalbody"):
+      self.__s.try_finally.append((self.__s.seen_for, self.__s.seen_while))
+      for stm in node.finalbody:
+        self.visit(stm)
+      if len(self.__s.try_finally) > 0:
+        self.__s.try_finally.pop()
+
+    self.generic_visit(node)
 
   def visit_Try(self, node):
     self.__handle_Try(node)
