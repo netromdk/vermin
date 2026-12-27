@@ -2378,6 +2378,9 @@ ast.Call(func=ast.Name)."""
   def visit_Try(self, node):
     self.__handle_Try(node)
 
+  def visit_TryStar(self, node):
+    self.__handle_Try(node)
+
   def visit_TryExcept(self, node):
     self.__handle_Try(node)  # pragma: no cover
 
