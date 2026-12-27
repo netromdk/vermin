@@ -4123,6 +4123,41 @@ get_server_certificate(timeout=None)
                       self.detect("from ast import dump\n"
                                   "dump(indent=None)"))
 
+  def test_default_of_TypeVar_from_typing(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("from typing import TypeVar\n"
+                                  "TypeVar('T', default=int)"))
+
+  def test_default_of_ParamSpec_from_typing(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("import typing as t\n"
+                                  "t.ParamSpec('P', default=[int])"))
+
+  def test_default_of_TypeVarTuple_from_typing(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("from typing import TypeVarTuple, Unpack\n"
+                                  "TypeVarTuple('Ts', default=Unpack[tuple[int, str]])"))
+
+  @VerminTest.parameterized_args((
+    ("from typing import TypeVar\nT = TypeVar('T')", (3, 5)),
+    ("import typing as t\nP = t.ParamSpec('P')", (3, 10)),
+    ("from typing import TypeVarTuple\nTs = TypeVarTuple('Ts')", (3, 11)),
+  ))
+  def test_type_parameters_without_default_from_typing(self, source, version):
+    self.assertOnlyIn(version, self.detect(source))
+
+  @VerminTest.parameterized_args((
+    ("from typing_extensions import TypeVar\nT = TypeVar('T', default=int)",),
+    ("from typing_extensions import ParamSpec\nP = ParamSpec('P', default=[int])",),
+    ("from typing_extensions import TypeVarTuple, Unpack\n"
+     "Ts = TypeVarTuple('Ts', default=Unpack[tuple[int, str]])",),
+    ("def TypeVar(name, default=None): pass\nTypeVar('T', default=int)",),
+    ("def ParamSpec(name, default=None): pass\nParamSpec('P', default=[int])",),
+    ("def TypeVarTuple(name, default=None): pass\nTypeVarTuple('Ts', default=())",),
+  ))
+  def test_default_of_type_parameters_not_from_typing(self, source):
+    self.assertEqual([(0, 0), (0, 0)], self.detect(source))
+
   def test_include_extras_of_get_type_hints_from_typing(self):
     self.assertOnlyIn((3, 9),
                       self.detect("from typing import get_type_hints\n"
