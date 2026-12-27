@@ -2046,9 +2046,17 @@ ast.Call(func=ast.Name)."""
     # Copy current user-defs and add scoped ones. Note that except handler name is an `ast.Name` in
     # py2 and `str` in py3.
     user_defs_copy = self.__s.user_defs.copy()
+    exc_name = None
+    old_name_res = None
     if hasattr(node, "name") and node.name is not None:
       self.__add_user_def_node(node.name)
       self.__clear_function_returns_for_target(node.name)
+
+      # Any caught exception derives from `BaseException`, so resolve the name to that within the
+      # handler to detect its members, like `ex.add_note()`.
+      exc_name = node.name.id if isinstance(node.name, ast.Name) else node.name
+      old_name_res = self.__s.name_res.get(exc_name)
+      self.__add_name_res(exc_name, "BaseException")
 
     # Names used within `except ..:` should be detected as members being used.
     if node.type is not None:
@@ -2058,6 +2066,13 @@ ast.Call(func=ast.Name)."""
 
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
+
+    # Only restore the exception name such that names assigned in the handler are kept.
+    if exc_name is not None:
+      if old_name_res is None:
+        self.__s.name_res.pop(exc_name, None)
+      else:
+        self.__add_name_res(exc_name, old_name_res)
 
   # Comprehensions:
   #

@@ -2176,6 +2176,77 @@ except:
     except AttributeError:
       self.fail("Crashed while parsing bare except handler.")
 
+  def test_except_handler_name_is_exception(self):
+    # The caught exception derives from `BaseException` no matter which type is specified.
+    for exc in ("ValueError", "(KeyError, ValueError)", "mod.CustomError"):
+      self.assertOnlyIn((3, 11), self.detect("""
+try:
+  pass
+except {0} as ex:
+  ex.add_note("note")
+""".format(exc)))
+
+    self.assertOnlyIn((3, 11), self.detect("""
+try:
+  pass
+except ValueError as ex:
+  print(ex.__notes__)
+"""))
+
+    self.assertOnlyIn((3, 3), self.detect("""
+try:
+  pass
+except ValueError as ex:
+  ex.__suppress_context__ = True
+"""))
+
+    # Using the exception in other ways yields no requirements.
+    self.assertEqual([(0, 0), (0, 0)], self.detect("""
+try:
+  pass
+except ValueError as ex:
+  handle(ex, ex.args)
+  raise ex
+"""))
+
+  def test_except_handler_name_is_exception_only_in_handler(self):
+    # The name is not bound to the exception after the handler.
+    self.assertEqual([(0, 0), (0, 0)], self.detect("""
+try:
+  pass
+except ValueError as ex:
+  pass
+ex.add_note("note")
+"""))
+
+    # A previous type of the name applies again after the handler.
+    self.assertOnlyIn((3, 9), self.detect("""
+ex = "text"
+try:
+  pass
+except ValueError as ex:
+  pass
+ex.removeprefix("t")
+"""))
+
+    # The type of the name is only replaced by the handler that binds it.
+    self.assertEqual([(0, 0), (0, 0)], self.detect("""
+try:
+  pass
+except ValueError as ex:
+  ex = Custom()
+  ex.add_note("note")
+"""))
+
+    # Types of other names assigned in the handler are kept.
+    self.assertOnlyIn((3, 9), self.detect("""
+try:
+  pass
+except ValueError as ex:
+  text = "text"
+text.removeprefix("t")
+"""))
+
   @VerminTest.skipUnlessVersion(3, 10)
   def test_pattern_matching(self):
     visitor = self.visit("""
