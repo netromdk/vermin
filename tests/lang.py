@@ -2699,3 +2699,87 @@ match x:
     pass
 """)
     self.assertFalse(visitor.unary_plus_match_pattern())
+
+  @VerminTest.parameterized_args([
+    ("""
+try:
+  pass
+except ExcA, ExcB, ExcC:
+  pass
+""",),
+    ("""
+try:
+  pass
+except* ExcA, ExcB, ExcC:
+  pass
+""",),
+  ])
+  def test_except_multiple_types_without_parens(self, source):
+    self.assertOnlyIn((3, 14), self.detect(source))
+
+  @VerminTest.skipUnlessVersion(3, 14)
+  @VerminTest.parameterized_args([
+    ("""
+try:
+  pass
+except ExcA, ExcB, ExcC:
+  pass
+""", True),
+    ("""
+try:
+  pass
+except (ExcA, ExcB, ExcC):
+  pass
+""", False),
+    ("""
+try:
+  pass
+except   (ExcA, ExcB, ExcC):
+  pass
+""", False),
+    ("""
+try:
+  pass
+except (ExcA, ExcB, ExcC):
+  pass
+except ExcD, ExcE, ExcF:
+  pass
+""", True),
+    ("""
+try:
+  pass
+except   ExcA, ExcB, ExcC:
+  pass
+""", True),
+    ("""
+try:
+  pass
+except* ExcA, ExcB, ExcC:
+  pass
+""", True),
+    ("""
+try:
+  pass
+except* (ExcA, ExcB, ExcC):
+  pass
+""", False),
+    ("""
+try:
+  pass
+except* (ExcA, ExcB, ExcC):
+  pass
+except* ExcD, ExcE, ExcF:
+  pass
+""", True),
+    ("""
+try:
+  pass
+except ExcA:
+  pass
+""", False),
+  ])
+  def test_except_multiple_types_without_parens_visit(self, source, expected):
+    visitor = self.visit(source)
+    self.assertEqual(expected, visitor.except_multi_without_parens(), msg=source)
+    if expected:
+      self.assertOnlyIn((3, 14), visitor.minimum_versions(), msg=source)

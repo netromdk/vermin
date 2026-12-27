@@ -111,6 +111,15 @@ class Parser:
         versions = [None, (3, 15)]
         return (None, versions, set(), format_error(msg, versions))
 
+      # NOTE: This is only triggered with Python 3.13 or older. Note that 3.9 or older shows a
+      # different syntax error.
+      if "multiple exception types must be parenthesized" in lmsg \
+         or (lmsg == "invalid syntax" and text.startswith("except")):
+        msg = "info: `except` or `except*` with multiple types without parentheses: `{0}`".\
+          format(text)
+        versions = [None, (3, 14)]
+        return (None, versions, set(), format_error(msg, versions))
+
       min_versions = [(0, 0), (0, 0)]
       if config.pessimistic():
         min_versions[sys.version_info.major - 2] = None
