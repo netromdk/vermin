@@ -741,3 +741,84 @@ from concurrent.futures import InterpreterPoolExecutor
 
   def test_StatsProfile_of_pstats(self):
     self.assertOnlyIn((3, 9), self.detect("from pstats import StatsProfile"))
+
+  def test_FunctionType_of_ast(self):
+    self.assertOnlyIn((3, 8), self.detect("from ast import FunctionType"))
+
+  def test_NamedExpr_of_ast(self):
+    self.assertOnlyIn((3, 8), self.detect("from ast import NamedExpr"))
+
+  def test_TypeIgnore_of_ast(self):
+    self.assertOnlyIn((3, 8), self.detect("from ast import TypeIgnore"))
+
+  def test_Spinbox_of_tkinter_ttk(self):
+    self.assertOnlyIn((3, 8), self.detect("from tkinter.ttk import Spinbox"))
+
+  def test_Match_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import Match"))
+
+  def test_MatchAs_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchAs"))
+
+  def test_MatchClass_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchClass"))
+
+  def test_MatchMapping_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchMapping"))
+
+  def test_MatchOr_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchOr"))
+
+  def test_MatchSequence_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchSequence"))
+
+  def test_MatchSingleton_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchSingleton"))
+
+  def test_MatchStar_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchStar"))
+
+  def test_MatchValue_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import MatchValue"))
+
+  def test_match_case_of_ast(self):
+    self.assertOnlyIn((3, 10), self.detect("from ast import match_case"))
+
+  def test_TryStar_of_ast(self):
+    self.assertOnlyIn((3, 11), self.detect("from ast import TryStar"))
+
+  def test_ParamSpec_of_ast(self):
+    self.assertOnlyIn((3, 12), self.detect("from ast import ParamSpec"))
+
+  def test_TypeAlias_of_ast(self):
+    self.assertOnlyIn((3, 12), self.detect("from ast import TypeAlias"))
+
+  def test_TypeVar_of_ast(self):
+    self.assertOnlyIn((3, 12), self.detect("from ast import TypeVar"))
+
+  def test_TypeVarTuple_of_ast(self):
+    self.assertOnlyIn((3, 12), self.detect("from ast import TypeVarTuple"))
+
+  def test_c_time_t_of_ctypes(self):
+    self.assertOnlyIn((3, 12), self.detect("from ctypes import c_time_t"))
+
+  def test_EventLoop_of_asyncio(self):
+    self.assertOnlyIn((3, 13), self.detect("from asyncio import EventLoop"))
+
+  def test_AppleFrameworkLoader_of_importlib_machinery(self):
+    self.assertOnlyIn((3, 13), self.detect("from importlib.machinery import AppleFrameworkLoader"))
+
+  def test_SymbolTableType_of_symtable(self):
+    self.assertOnlyIn((3, 13), self.detect("from symtable import SymbolTableType"))
+
+  def test_ThreadingMock_of_unittest_mock(self):
+    self.assertOnlyIn((3, 13), self.detect("from unittest.mock import ThreadingMock"))
+
+  def test_Interpolation_of_ast(self):
+    self.assertOnlyIn((3, 14), self.detect("from ast import Interpolation"))
+
+  def test_TemplateStr_of_ast(self):
+    self.assertOnlyIn((3, 14), self.detect("from ast import TemplateStr"))
+
+  def test_CField_of_ctypes(self):
+    self.assertOnlyIn((3, 14), self.detect("from ctypes import CField"))
