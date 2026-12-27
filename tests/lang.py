@@ -1163,6 +1163,25 @@ L2: multiple context expressions in a `with` statement with parentheses require 
     self.assertFalse(visitor.generalized_unpacking(), msg=source)
     self.assertOnlyIn((3, 0), visitor.minimum_versions(), msg=source)
 
+  @VerminTest.skipUnlessVersion(3, 11)
+  def test_starred_subscript(self):
+    for code in ("grid[1, *rest]", "grid[*rest]", "grid[:, *rest]", "grid[(1), *f()]",
+                 "grid[1,\n *rest] = value"):
+      self.assertOnlyIn((3, 11), self.detect(code), msg=code)
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  def test_tuple_unpacking_in_subscript(self):
+    for code in ("grid[(1, *rest)]", "grid[(*rest,)]", "grid[((1,\n *rest))]",
+                 "grid[1, (*rest,)]", b"\xef\xbb\xbfgrid[(1, *rest)]",
+                 b"# coding: latin-1\ngrid[(\"\xe9\", *rest)]"):
+      self.assertOnlyIn((3, 5), self.detect(code), msg=code)
+
+  @VerminTest.skipUnlessVersion(3, 11)
+  def test_starred_vararg_annotation(self):
+    for evaluate in (False, True):
+      self.config.set_eval_annotations(evaluate)
+      self.assertOnlyIn((3, 11), self.detect("def f(*args: *tuple[int, str]): return args"))
+
   def test_ellipsis_in_slices(self):
     visitor = self.visit('x[...]')
     self.assertFalse(visitor.ellipsis_out_of_slices())

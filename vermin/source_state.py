@@ -1,5 +1,7 @@
+import io
 import sys
 import os
+import tokenize
 from collections import deque
 
 from .formats import ParsableFormat
@@ -16,7 +18,12 @@ class SourceState:
     self.path = "<unknown>" if path is None else path
 
     if isinstance(source, bytes):
-      self.source = source.decode(errors="replace")
+      # Source segments must use the same encoding as the parser for AST column offsets.
+      try:
+        encoding, _ = tokenize.detect_encoding(io.BytesIO(source).readline)
+        self.source = source.decode(encoding)
+      except (SyntaxError, LookupError, UnicodeError):
+        self.source = source.decode(errors="replace")
     else:
       self.source = source
 
@@ -113,6 +120,8 @@ class SourceState:
     self.codecs_encodings_kwargs = ("encoding", "data_encoding", "file_encoding")
     self.super_no_args = False
     self.except_star = False
+    self.starred_subscript = False
+    self.starred_vararg_annotation = False
     self.metaclass_class_keyword = False
 
     # `type X = SomeType`.
