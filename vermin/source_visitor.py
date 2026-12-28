@@ -960,6 +960,28 @@ class SourceVisitor(ast.NodeVisitor):
     `Attribute(value=Call(func=Name(id='Fraction', ctx=Load()), args=[Num(n=42)], keywords=[]),
                attr='as_integer_ratio', ctx=Load())`
     """
+    # Avoid the BFS of ast.walk for fast paths of common `a.b.c` chains and `a.b.c()` calls.
+    if isinstance(node, ast.Attribute):
+      full_name = []
+      cur = node
+      while isinstance(cur, ast.Attribute):
+        if hasattr(cur, "attr"):
+          full_name.append(cur.attr)
+        val = getattr(cur, "value", None)
+        if isinstance(val, ast.Attribute):
+          cur = val
+          continue
+        if val is not None and hasattr(val, "id"):
+          full_name.append(self.__resolve_module_name(val.id))
+          full_name.reverse()
+          return full_name
+        if isinstance(val, ast.Call) and hasattr(val, "func") and hasattr(val.func, "id") and \
+           not val.args and not val.keywords:
+          full_name.append(val.func.id)
+          full_name.reverse()
+          return full_name
+        break
+
     full_name = []
     primi_type = False
     for attr in ast.walk(node):
