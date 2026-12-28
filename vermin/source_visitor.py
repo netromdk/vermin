@@ -1293,11 +1293,11 @@ class SourceVisitor(ast.NodeVisitor):
       self.__vvprint("unpacking assignment", versions=[None, (3, 0)])
     self.generic_visit(node)
 
-  def __check_generalized_unpacking(self, node):
-    def has_gen_unp():
-      self.__s.generalized_unpacking = True
-      self.__vvprint("generalized unpacking", versions=[None, (3, 5)])
+  def __set_generalized_unpacking(self):
+    self.__s.generalized_unpacking = True
+    self.__vvprint("generalized unpacking", versions=[None, (3, 5)])
 
+  def __check_generalized_unpacking(self, node):
     # Call arguments and keywords: Check if more than one unpacking is used or if unpacking is used
     # before the end. This is so because in 3.4, unpacking in function call parameter list is only
     # allowed at the end of the parameter list, and only one unpacking is allowed.
@@ -1305,19 +1305,14 @@ class SourceVisitor(ast.NodeVisitor):
       if not node.args and not node.keywords:
         return
 
-      def check_gen_unp(pos, total):
-        val = len(pos) > 1 or any(p < total - 1 for p in pos)
-        if val:
-          has_gen_unp()
-        return val
-
       if hasattr(node, "args") and hasattr(ast, "Starred"):
         total = len(node.args)
         pos = []
         for i in range(total):
           if is_valid_star_unpack(node.args[i]):
             pos.append(i)
-        if check_gen_unp(pos, total):
+        if len(pos) > 1 or any(p < total - 1 for p in pos):
+          self.__set_generalized_unpacking()
           return
 
       if hasattr(node, "keywords"):
@@ -1327,20 +1322,21 @@ class SourceVisitor(ast.NodeVisitor):
           kw = node.keywords[i]
           if kw.arg is None and kw.value is not None:
             pos.append(i)
-        if check_gen_unp(pos, total):
+        if len(pos) > 1 or any(p < total - 1 for p in pos):
+          self.__set_generalized_unpacking()
           return
 
     # Any unpacking in tuples, sets, or lists is generalized unpacking.
     elif isinstance(node, (ast.Tuple, ast.Set, ast.List)) and hasattr(ast, "Starred"):
       if any(is_valid_star_unpack(elt) for elt in node.elts):
-        has_gen_unp()
+        self.__set_generalized_unpacking()
         return
 
     # Any unpacking in dicts is generalized unpacking.
     elif isinstance(node, ast.Dict):
       if any(key is None and value is not None
              for (key, value) in zip(node.keys, node.values)):
-        has_gen_unp()
+        self.__set_generalized_unpacking()
 
   def __push_function_name(self, name):
     self.__s.function_name = name
@@ -1606,6 +1602,18 @@ ast.Call(func=ast.Name)."""
       return dotted_name([self.__s.import_mem_mod[name], name])
     return name
 
+  def __is_none_or_name(self, node):
+    if is_none_node(node):
+      return True
+    name = None
+    if isinstance(node, ast.Name):
+      name = node.id
+    elif isinstance(node, ast.Attribute):
+      name = dotted_name(self.__get_attribute_name(node))
+    return name is not None and \
+      ((name not in self.__s.name_res and name not in self.__s.user_defs) or
+       (name in self.__s.name_res_type))
+
   def visit_BinOp(self, node):
     # Examples:
     #   BinOp(left=Bytes(s=b'%4x'), op=Mod(), right=Num(n=10))
@@ -1630,30 +1638,16 @@ ast.Call(func=ast.Name)."""
     #       op=BitOr(),
     #       right=Dict(keys=[Constant(value='b')], values=[Constant(value=2)]))
     if isinstance(node.op, ast.BitOr):
-      def has_du():
-        self.__s.dict_union = True
-        self.__vvprint("dict union (dict | dict)", line=node.lineno, versions=[None, (3, 9)])
-
       left_dict = self.__is_dict(node.left)
       right_dict = self.__is_dict(node.right)
       left_special = self.__resolve_full_name(node.left) in DICT_UNION_SUPPORTED_TYPES
       right_special = self.__resolve_full_name(node.right) in DICT_UNION_SUPPORTED_TYPES
       if (left_dict or left_special) and (right_dict or right_special):
-        has_du()
+        self.__s.dict_union = True
+        self.__vvprint("dict union (dict | dict)", line=node.lineno, versions=[None, (3, 9)])
 
-      def is_none_or_name(node):
-        if is_none_node(node):
-          return True
-        name = None
-        if isinstance(node, ast.Name):
-          name = node.id
-        elif isinstance(node, ast.Attribute):
-          name = dotted_name(self.__get_attribute_name(node))
-        return name is not None and \
-          ((name not in self.__s.name_res and name not in self.__s.user_defs) or
-           (name in self.__s.name_res_type))
-      if self.__s.union_types_enabled and is_none_or_name(node.left) and \
-        is_none_or_name(node.right):
+      if self.__s.union_types_enabled and self.__is_none_or_name(node.left) and \
+        self.__is_none_or_name(node.right):
         self.__s.union_types = True
         self.__vvprint("union types as `X | Y`", line=node.lineno, versions=[None, (3, 10)],
                        plural=True)
@@ -1728,6 +1722,20 @@ ast.Call(func=ast.Name)."""
     self.__add_name_res_assign_node(node)
     self.generic_visit(node)
 
+  def __is_union_type(self, node):
+    name = None
+    if isinstance(node, ast.Name):
+      name = node.id
+    elif isinstance(node, ast.Attribute):
+      name = dotted_name(self.__get_attribute_name(node))
+    return name is not None and \
+       ((name not in self.__s.name_res and name not in self.__s.user_defs) or
+        # AugAssign: both variable names are the same so require two types.
+        (name in self.__s.name_res_type and len(self.__s.name_res_type[name]) > 1) or
+        # Unless it's the target value, then require not name res, is user def and res type.
+        (name not in self.__s.name_res and name in self.__s.user_defs and
+         name in self.__s.name_res_type))
+
   def visit_AugAssign(self, node):
     if self.__is_no_line(node.lineno):
       return
@@ -1737,20 +1745,6 @@ ast.Call(func=ast.Name)."""
 
     # |=
     if isinstance(node.op, ast.BitOr):
-      def is_union_type(node):
-        name = None
-        if isinstance(node, ast.Name):
-          name = node.id
-        elif isinstance(node, ast.Attribute):
-          name = dotted_name(self.__get_attribute_name(node))
-        return name is not None and \
-           ((name not in self.__s.name_res and name not in self.__s.user_defs) or
-            # AugAssign: both variable names are the same so require two types.
-            (name in self.__s.name_res_type and len(self.__s.name_res_type[name]) > 1) or
-            # Unless it's the target value, then require not name res, is user def and res type.
-            (name not in self.__s.name_res and name in self.__s.user_defs and
-             name in self.__s.name_res_type))
-
       # Example:
       # AugAssign(target=Name(id='d', ctx=Store()),
       #           op=BitOr(),
@@ -1768,8 +1762,8 @@ ast.Call(func=ast.Name)."""
       # AugAssign(target=Name(id='a', ctx=Store()),
       #           op=BitOr(),
       #           value=Name(id='int', ctx=Load()))
-      elif self.__s.union_types_enabled and is_union_type(node.target) and \
-        is_union_type(node.value):
+      elif self.__s.union_types_enabled and self.__is_union_type(node.target) and \
+        self.__is_union_type(node.value):
         self.__s.union_types = True
         self.__vvprint("union types as `a = X; a |= Y`", line=node.lineno, versions=[None, (3, 10)],
                        plural=True)
@@ -1834,6 +1828,17 @@ ast.Call(func=ast.Name)."""
         elif name in self.__s.module_as_name:
           name = self.__s.module_as_name[name]
         self.__add_user_func_deco(name, line=decorator.lineno)
+
+  def __set_annotations(self, node):
+    self.__s.annotations = True
+    self.__vvprint("annotations", line=node.lineno, versions=[None, (3, 0)])
+
+  def __set_literal_annotations(self, node):
+    if self.__s.config.eval_annotations():
+      self.__s.literal_annotations = True
+      self.__vvprint("literal variable annotations", line=node.lineno, versions=[None, (3, 8)])
+    else:
+      self.__s.maybe_annotations = True
 
   def __handle_FunctionDef(self, node):
     if self.__is_no_line(node.lineno):
@@ -1902,38 +1907,27 @@ ast.Call(func=ast.Name)."""
     if returns_copy:
       node.returns = returns_copy
 
-    def has_ann():
-      self.__s.annotations = True
-      self.__vvprint("annotations", line=node.lineno, versions=[None, (3, 0)])
-
     # Check if the return annotation is set
     if hasattr(node, "returns") and node.returns:
-      has_ann()
+      self.__set_annotations(node)
       return True
-
-    def has_lit_ann():
-      if self.__s.config.eval_annotations():
-        self.__s.literal_annotations = True
-        self.__vvprint("literal variable annotations", line=node.lineno, versions=[None, (3, 8)])
-      else:
-        self.__s.maybe_annotations = True
 
     for arg in node.args.args:
       if not hasattr(arg, "annotation") or not arg.annotation:
         continue
 
-      has_ann()
+      self.__set_annotations(node)
 
       ann = arg.annotation
       if (isinstance(ann, ast.Name) and ann.id == "Literal") or \
          (isinstance(ann, ast.Subscript) and
          hasattr(ann.value, "id") and ann.value.id == "Literal"):
-        has_lit_ann()
+        self.__set_literal_annotations(node)
         break
 
       attr_name = dotted_name(self.__get_attribute_name(ann))
       if attr_name in ("Literal", "typing.Literal"):
-        has_lit_ann()
+        self.__set_literal_annotations(node)
         break
 
     return True
@@ -2311,6 +2305,17 @@ ast.Call(func=ast.Name)."""
     self.__check_generalized_unpacking(node)
     self.generic_visit(node)
 
+  def __check_builtin_generic_annotation(self, name):
+    if self.__s.config.eval_annotations():
+      if name in self.__s.user_defs:
+        self.__vvvvprint("Ignoring type '{0}' because it's user-defined!".format(name))
+      else:
+        self.__s.builtin_generic_type_annotations = True
+        self.__vvprint("builtin generic type annotation ({0}[..])".format(name),
+                       versions=[None, (3, 9)])
+    else:
+      self.__s.maybe_annotations = True
+
   def __is_starred_subscript(self, node):
     # a[1, *r] and a[(1, *r)] have the same AST. Only the former needs 3.11.
     if sys.version_info < (3, 11) or not any(is_valid_star_unpack(e) for e in node.elts):
@@ -2345,16 +2350,6 @@ ast.Call(func=ast.Name)."""
       return
 
     if isinstance(node.value, (ast.Name, ast.Attribute)):
-      def match(name):
-        if self.__s.config.eval_annotations():
-          if name in self.__s.user_defs:
-            self.__vvvvprint("Ignoring type '{0}' because it's user-defined!".format(name))
-          else:
-            self.__s.builtin_generic_type_annotations = True
-            self.__vvprint("builtin generic type annotation ({0}[..])".format(name),
-                           versions=[None, (3, 9)])
-        else:
-          self.__s.maybe_annotations = True
       if isinstance(node.value, ast.Name):
         coll_name = node.value.id
       else:
@@ -2363,18 +2358,18 @@ ast.Call(func=ast.Name)."""
       if coll_name in self.__s.import_mem_mod:
         full_coll_name = dotted_name([self.__s.import_mem_mod[coll_name], coll_name])
       if coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
-        match(coll_name)
+        self.__check_builtin_generic_annotation(coll_name)
       elif full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
-        match(full_coll_name)
+        self.__check_builtin_generic_annotation(full_coll_name)
       else:
         if coll_name in self.__s.module_as_name:
           full_coll_name = self.__s.module_as_name[coll_name]
         if full_coll_name in BUILTIN_GENERIC_ANNOTATION_TYPES:
-          match(full_coll_name)
+          self.__check_builtin_generic_annotation(full_coll_name)
         elif coll_name in self.__s.name_res_type:
           for t in self.__s.name_res_type[coll_name]:
             if t in BUILTIN_GENERIC_ANNOTATION_TYPES:
-              match(t)
+              self.__check_builtin_generic_annotation(t)
 
     slices_node = node.slice
     if hasattr(ast, 'ExtSlice') and isinstance(slices_node, ast.ExtSlice):  # pragma: no cover
