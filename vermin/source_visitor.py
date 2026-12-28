@@ -54,7 +54,7 @@ def is_none_node(node):  # pragma: no cover
 
 def is_ellipsis_node(node):  # pragma: no cover
   if sys.version_info >= (3, 8):
-    return isinstance(node, getattr(ast, "Constant")) and isinstance(node.value, type(Ellipsis))
+    return isinstance(node, getattr(ast, "Constant")) and node.value is Ellipsis
   return hasattr(ast, 'Ellipsis') and isinstance(node, ast.Ellipsis)
 
 # Generalized unpacking, or starred expressions, are allowed when used with assignment targets prior
