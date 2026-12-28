@@ -1302,6 +1302,9 @@ class SourceVisitor(ast.NodeVisitor):
     # before the end. This is so because in 3.4, unpacking in function call parameter list is only
     # allowed at the end of the parameter list, and only one unpacking is allowed.
     if isinstance(node, ast.Call):
+      if not node.args and not node.keywords:
+        return
+
       def check_gen_unp(pos, total):
         val = len(pos) > 1 or any(p < total - 1 for p in pos)
         if val:
