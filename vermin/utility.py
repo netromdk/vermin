@@ -17,6 +17,10 @@ def dotted_name(names):
   if isinstance(names, (int, float)):
     return str(names)
 
+  # pylint: disable=use-a-generator
+  if isinstance(names, (list, tuple)) and all([isinstance(name, str) for name in names]):
+    return ".".join(names)
+
   resolved = []
   for name in names:
     if isinstance(name, str):
