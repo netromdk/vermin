@@ -76,6 +76,10 @@ def assign_target_walk(node):
       yield node
 
 class SourceVisitor(ast.NodeVisitor):
+  # Dispatch visitor cache used by visit() and generic_visit():
+  #   (type(self), type(node)) -> type(self).("visit_" + type(node).__name__)(self, node)
+  _visit_cache = {}
+
   def __init__(self, config, path=None, source=None):
     super().__init__()
     self.__s = SourceState(config, path, source)
@@ -1173,13 +1177,29 @@ class SourceVisitor(ast.NodeVisitor):
     self.visit(node)
     self.__after_visit_all()
 
+  def visit(self, node):
+    cache = SourceVisitor._visit_cache
+    key = (type(self), type(node))
+    method = cache.get(key)
+    if method is None:
+      method = getattr(type(self), "visit_" + type(node).__name__, type(self).generic_visit)
+      cache[key] = method
+    return method(self, node)
+
   def generic_visit(self, node):
     if hasattr(node, "lineno"):
       self.__s.line = node.lineno
     self.__s.depth += 1
     if self.__s.config.print_visits():
       self.__nprint("| " * self.__s.depth + ast.dump(node))  # pragma: no cover
-    super().generic_visit(node)
+    for field in node._fields:
+      value = getattr(node, field, None)
+      if isinstance(value, ast.AST):
+        self.visit(value)
+      elif isinstance(value, list):
+        for item in value:
+          if isinstance(item, ast.AST):
+            self.visit(item)
     self.__s.depth -= 1
 
   def visit_Import(self, node):
