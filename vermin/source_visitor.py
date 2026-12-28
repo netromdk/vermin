@@ -282,6 +282,9 @@ class SourceVisitor(ast.NodeVisitor):
   def generic_function(self):
     return self.__s.generic_function
 
+  def type_param_defaults(self):
+    return self.__s.type_param_defaults
+
   def unpacking_in_comprehension(self):
     return self.__s.unpacking_in_comprehension
 
@@ -565,6 +568,10 @@ class SourceVisitor(ast.NodeVisitor):
     if self.generic_function():
       mins = self.__add_versions_entity(mins, (None, (3, 12)),
                                         "generic function `def f[T](): ...`")
+
+    if self.type_param_defaults():
+      mins = self.__add_versions_entity(mins, (None, (3, 13)),
+                                        "type parameter defaults (`def f[T = int](): ...`)")
 
     if self.unpacking_in_comprehension():
       mins = self.__add_versions_entity(mins, (None, (3, 15)),
@@ -1756,6 +1763,14 @@ ast.Call(func=ast.Name)."""
           name = self.__s.module_as_name[name]
         self.__add_user_func_deco(name, line=decorator.lineno)
 
+  def __check_type_param_defaults(self, node):
+    # `default_value` exists on type parameters since 3.13.
+    if sys.version_info >= (3, 13) and \
+       any(param.default_value is not None for param in node.type_params):
+      self.__s.type_param_defaults = True
+      self.__vvprint("type parameter defaults (`def f[T = int](): ...`)", line=node.lineno,
+                     versions=[None, (3, 13)])
+
   def __handle_FunctionDef(self, node):
     if self.__is_no_line(node.lineno):
       return False
@@ -1806,6 +1821,7 @@ ast.Call(func=ast.Name)."""
       self.__s.generic_function = True
       self.__vvprint("generic function `def f[T](): ...`", line=node.lineno,
                      versions=[None, (3, 12)])
+      self.__check_type_param_defaults(node)
 
     user_defs_copy = self.__s.user_defs.copy()
     function_returns_copy = self.__s.function_returns.copy()
@@ -1931,6 +1947,7 @@ ast.Call(func=ast.Name)."""
     if sys.version_info >= (3, 12) and len(node.type_params) > 0:
       self.__s.generic_class = True
       self.__vvprint("generic class `class C[T]: ...`", versions=[None, (3, 12)])
+      self.__check_type_param_defaults(node)
 
     function_returns_copy = self.__s.function_returns.copy()
 
@@ -2424,6 +2441,7 @@ ast.Call(func=ast.Name)."""
       self.__s.type_alias_statement = True
       self.__vvprint("type alias statement (`type X = SomeType`)", versions=[None, (3, 12)],
                      plural=False)
+      self.__check_type_param_defaults(node)
       if self.__s.seen_class > 0:
         for n in ast.walk(node.value):
           if isinstance(n, ast.Lambda) or \

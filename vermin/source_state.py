@@ -128,6 +128,9 @@ class SourceState:
     # `def f[T](): ...`
     self.generic_function = False
 
+    # `def f[T = int](): ...`, `class C[T = int]: ...` or `type X[T = int] = ...` (PEP 696).
+    self.type_param_defaults = False
+
     # `t'text {var}'`
     self.template_string_literal = False
 
