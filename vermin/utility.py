@@ -2,6 +2,8 @@ import re
 from math import floor
 from functools import reduce
 
+LINE_BREAKS = re.compile(r"\r\n|\r|\n")
+
 def reverse_range(values):
   """Yields reverse range of values: list(reverse_range([1, 2, 3])) -> [2, 1, 0]."""
   return range(len(values) - 1, -1, -1)
@@ -228,30 +230,14 @@ def split_lines(source):
   """
   lines = []
   offsets = [0]
-  n = len(source)
   prev = 0
-  i = 0
-  while i < n:
-    ch = source[i]
-    if ch == "\n":
-      i += 1
-    elif ch == "\r":
-      i += 1
-      if i < n and source[i] == "\n":
-        i += 1
-    else:
-      i += 1
-      continue
-    offsets.append(i)
-    seg = source[prev:i]
-    if seg.endswith("\r\n"):
-      seg = seg[:-2]
-    elif seg.endswith("\n") or seg.endswith("\r"):
-      seg = seg[:-1]
-    lines.append(seg)
-    prev = i
-  if prev < n:
+  for m in LINE_BREAKS.finditer(source):
+    end = m.end()
+    offsets.append(end)
+    lines.append(source[prev:m.start()])
+    prev = end
+  if prev < len(source):
     lines.append(source[prev:])
   if len(offsets) == len(lines):
-    offsets.append(n)
+    offsets.append(len(source))
   return lines, offsets
