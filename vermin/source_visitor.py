@@ -58,6 +58,18 @@ def is_valid_star_unpack(node):
   return hasattr(ast, "Starred") and isinstance(node, ast.Starred) and\
     isinstance(node.ctx, ast.Load)
 
+# `*a, b` without enclosing parentheses, like in `return *a, b`. The position of a parenthesized
+# tuple includes the parentheses, so it neither starts at its first element nor ends at its last.
+# NOTE: Misses tuples whose first element has its own parentheses and that end with a
+# parenthesized element or a trailing comma, like `return (a), *b, (c)` or `return (a), *b,`.
+def is_unparenthesized_unpacking(node):
+  if sys.version_info < (3, 8) or not isinstance(node, ast.Tuple) or\
+     not any(is_valid_star_unpack(elt) for elt in node.elts):
+    return False
+  first, last = node.elts[0], node.elts[-1]
+  return (node.lineno, node.col_offset) == (first.lineno, first.col_offset) or\
+    (node.end_lineno, node.end_col_offset) == (last.end_lineno, last.end_col_offset)
+
 def assign_target_walk(node):
   """Walker used for determining assignment target nodes. It ignores all `ast.Subscript` and
 `ast.Attribute` nodes.
@@ -285,6 +297,12 @@ class SourceVisitor(ast.NodeVisitor):
   def unpacking_in_comprehension(self):
     return self.__s.unpacking_in_comprehension
 
+  def unpacking_in_return_yield(self):
+    return self.__s.unpacking_in_return_yield
+
+  def unpacking_in_for_iterable(self):
+    return self.__s.unpacking_in_for_iterable
+
   def lazy_imports(self):
     return self.__s.lazy_imports
 
@@ -498,6 +516,14 @@ class SourceVisitor(ast.NodeVisitor):
 
     if self.unpacking_assignment():
       mins = self.__add_versions_entity(mins, (None, (3, 0)), "unpacking assignment")
+
+    if self.unpacking_in_return_yield():
+      mins = self.__add_versions_entity(mins, (None, (3, 8)),
+                                        "unparenthesized unpacking in `return`/`yield`")
+
+    if self.unpacking_in_for_iterable():
+      mins = self.__add_versions_entity(mins, (None, (3, 9)),
+                                        "unparenthesized unpacking in `for` iterable")
 
     if self.ellipsis_out_of_slices():
       mins = self.__add_versions_entity(mins, (None, (3, 0)),
@@ -2003,9 +2029,21 @@ ast.Call(func=ast.Name)."""
     self.__vvprint("`yield from`", versions=[None, (3, 3)])
     self.generic_visit(node)
 
+  def __check_unpacking_in_return_yield(self, node):
+    if is_unparenthesized_unpacking(node.value):
+      self.__s.unpacking_in_return_yield = True
+      self.__vvprint("unparenthesized unpacking in `return`/`yield`", line=node.lineno,
+                     versions=[None, (3, 8)])
+
+  def visit_Return(self, node):
+    if not self.__is_no_line(node.lineno):
+      self.__check_unpacking_in_return_yield(node)
+    self.generic_visit(node)
+
   def visit_Yield(self, node):
     if self.__is_no_line(node.lineno):
       return
+    self.__check_unpacking_in_return_yield(node)
     self.generic_visit(node)
 
   def visit_Raise(self, node):
@@ -2325,6 +2363,11 @@ ast.Call(func=ast.Name)."""
   def __handle_for(self, node):
     if not self.__is_no_line(node.lineno):
       self.__s.seen_for += 1
+
+      if is_unparenthesized_unpacking(node.iter):
+        self.__s.unpacking_in_for_iterable = True
+        self.__vvprint("unparenthesized unpacking in `for` iterable", line=node.lineno,
+                       versions=[None, (3, 9)])
 
       # Copy current user-defs and add scoped ones.
       user_defs_copy = self.__s.user_defs.copy()

@@ -156,7 +156,9 @@ kwargs, ``strftime`` + ``strptime`` directives used, function and variable annot
 typecodes, codecs error handler names, encodings, ``%`` formatting and directives for bytes and
 bytearray, ``with`` statement, asynchronous ``with`` statement, multiple context expressions in a
 ``with`` statement, multiple context expressions in a ``with`` statement grouped with parenthesis,
-unpacking assignment, generalized unpacking, ellipsis literal (``...``) out of slices, dictionary
+unpacking assignment, generalized unpacking, unparenthesized unpacking in ``return``/``yield``
+(``return *a, b``) and ``for`` iterables (``for x in *a, *b: ...``), ellipsis literal (``...``)
+out of slices, dictionary
 union (``{..}  | {..}``), dictionary union merge (``a = {..}; a |= {..}``), builtin generic type
 annotations (``list[str]``), function decorators, class decorators, relaxed decorators,
 ``metaclass`` class keyword, pattern matching with ``match``, union types written as ``X | Y``, type
