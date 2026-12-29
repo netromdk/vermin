@@ -1163,6 +1163,58 @@ L2: multiple context expressions in a `with` statement with parentheses require 
     self.assertFalse(visitor.generalized_unpacking(), msg=source)
     self.assertOnlyIn((3, 0), visitor.minimum_versions(), msg=source)
 
+  @VerminTest.skipUnlessVersion(3, 11)
+  @VerminTest.parameterized_args([
+    ["grid[1, *rest]"],
+    ["grid[*rest]"],
+    ["grid[:, *rest]"],
+    ["grid[(1), *f()]"],
+    ["grid[1,\n *rest] = value"],
+    ["def f(*args: tuple[int, *Ts]): pass"],
+  ])
+  def test_starred_subscript(self, source):
+    visitor = self.visit(source)
+    self.assertTrue(visitor.starred_subscript(), msg=source)
+    self.assertFalse(visitor.starred_vararg_annotation(), msg=source)
+    self.assertOnlyIn((3, 11), visitor.minimum_versions(), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  @VerminTest.parameterized_args([
+    ["grid[(1, *rest)]"],
+    ["grid[(*rest,)]"],
+    ["grid[((1,\n *rest))]"],
+    ["grid[1, (*rest,)]"],
+    [b"\xef\xbb\xbfgrid[(1, *rest)]"],
+    [b"# coding: latin-1\ngrid[(\"\xe9\", *rest)]"],
+  ])
+  def test_tuple_unpacking_in_subscript(self, source):
+    visitor = self.visit(source)
+    self.assertFalse(visitor.starred_subscript(), msg=source)
+    self.assertOnlyIn((3, 5), visitor.minimum_versions(), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 11)
+  @VerminTest.parameterized_args([
+    ["def f(*args: *tuple[int, str]): return args", False],
+    ["def f(*args: *tuple[int, str]): return args", True],
+    ["async def f(*args: *Ts): pass", False],
+    ["async def f(*args: *Ts): pass", True],
+  ])
+  def test_starred_vararg_annotation(self, source, evaluate):
+    self.config.set_eval_annotations(evaluate)
+    visitor = self.visit(source)
+    self.assertTrue(visitor.starred_vararg_annotation(), msg=source)
+    self.assertFalse(visitor.starred_subscript(), msg=source)
+    self.assertOnlyIn((3, 11), visitor.minimum_versions(), msg=source)
+
+  @VerminTest.parameterized_args([
+    ["def f(*args: tuple[int, str]): pass"],
+    ["def f(**kwargs: tuple[int, str]): pass"],
+  ])
+  def test_no_starred_vararg_annotation(self, source):
+    visitor = self.visit(source)
+    self.assertFalse(visitor.starred_vararg_annotation(), msg=source)
+    self.assertEqual([(0, 0), (0, 0)], visitor.minimum_versions(), msg=source)
+
   def test_ellipsis_in_slices(self):
     visitor = self.visit('x[...]')
     self.assertFalse(visitor.ellipsis_out_of_slices())

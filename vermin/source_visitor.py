@@ -1,7 +1,9 @@
 import ast
+import io
 import re
 from collections import deque
 import sys
+import tokenize
 
 from .source_state import SourceState
 from .fstring_detector import FStringDetector
@@ -323,6 +325,12 @@ class SourceVisitor(ast.NodeVisitor):
   def except_star(self):
     return self.__s.except_star
 
+  def starred_subscript(self):
+    return self.__s.starred_subscript
+
+  def starred_vararg_annotation(self):
+    return self.__s.starred_vararg_annotation
+
   def __is_violation(self, versions):
     """Check if versions violate targets. Versions being None indicates a verbose message, and
     version violations are not checked.
@@ -555,6 +563,15 @@ class SourceVisitor(ast.NodeVisitor):
 
     if self.except_star():
       mins = self.__add_versions_entity(mins, (None, (3, 11)), "`except*`")
+
+    if self.starred_subscript():
+      mins = self.__add_versions_entity(mins, (None, (3, 11)),
+                                        "starred subscript (`a[1, *rest]`)", plural=False)
+
+    if self.starred_vararg_annotation():
+      mins = self.__add_versions_entity(mins, (None, (3, 11)),
+                                        "starred vararg annotation (`def f(*args: *Ts)`)",
+                                        plural=False)
 
     if self.metaclass_class_keyword():
       mins = self.__add_versions_entity(mins, (None, (3, 0)), "'metaclass' class keyword")
@@ -1976,6 +1993,10 @@ ast.Call(func=ast.Name)."""
 
     if hasattr(node, "vararg"):
       all_args.append(node.vararg)
+      if is_valid_star_unpack(getattr(node.vararg, "annotation", None)):
+        self.__s.starred_vararg_annotation = True
+        self.__vvprint("starred vararg annotation (`def f(*args: *Ts)`)", line=node.vararg.lineno,
+                       versions=[None, (3, 11)])
     if hasattr(node, "kwarg"):
       all_args.append(node.kwarg)
 
@@ -2215,6 +2236,35 @@ ast.Call(func=ast.Name)."""
     self.__check_generalized_unpacking(node)
     self.generic_visit(node)
 
+  def __is_starred_subscript(self, node):
+    # a[1, *r] and a[(1, *r)] have the same AST. Only the former needs 3.11.
+    if sys.version_info < (3, 11) or not any(is_valid_star_unpack(e) for e in node.elts):
+      return False
+    first = node.elts[0]
+    if (node.lineno, node.col_offset) == (first.lineno, first.col_offset):
+      return True
+    if self.__s.source is None:
+      return False
+    try:
+      text = ast.get_source_segment(self.__s.source, node)  # novermin
+      if not text:
+        return False
+
+      # The parentheses may enclose only the first index, as in a[(1), *r].
+      depth = 0
+      for token in tokenize.generate_tokens(io.StringIO("[" + text + "]").readline):
+        if token.type != tokenize.OP:
+          continue
+        if token.string == "(":
+          depth += 1
+        elif token.string == ")":
+          depth -= 1
+        elif token.string == "," and depth == 0:
+          return True
+    except (tokenize.TokenError, SyntaxError, UnicodeError, IndexError):
+      return False
+    return False
+
   def visit_Subscript(self, node):
     if self.__is_no_line(node.lineno):
       return
@@ -2262,6 +2312,10 @@ ast.Call(func=ast.Name)."""
       if is_ellipsis_node(slices_node):
         self.__s.ellipsis_nodes_in_slices.add(slices_node)
       if isinstance(slices_node, ast.Tuple):
+        if self.__is_starred_subscript(slices_node):
+          self.__s.starred_subscript = True
+          self.__vvprint("starred subscript (`a[1, *rest]`)", line=node.lineno,
+                         versions=[None, (3, 11)])
         for n in slices_node.elts:
           if is_ellipsis_node(n):
             self.__s.ellipsis_nodes_in_slices.add(n)
