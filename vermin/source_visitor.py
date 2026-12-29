@@ -1995,7 +1995,7 @@ ast.Call(func=ast.Name)."""
       all_args.append(node.vararg)
       if is_valid_star_unpack(getattr(node.vararg, "annotation", None)):
         self.__s.starred_vararg_annotation = True
-        self.__vvprint("starred vararg annotation", line=node.vararg.lineno,
+        self.__vvprint("starred vararg annotation (`def f(*args: *Ts)`)", line=node.vararg.lineno,
                        versions=[None, (3, 11)])
     if hasattr(node, "kwarg"):
       all_args.append(node.kwarg)
