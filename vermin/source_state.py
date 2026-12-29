@@ -165,6 +165,15 @@ class SourceState:
     # User-defined symbols to be ignored.
     self.user_defs = set()
 
+    # Root node of the source file.
+    self.tree = None
+
+    # User-defined classes of the source file. Only created when needed.
+    self.user_classes = None
+
+    # Attribute nodes that are members of a caught exception.
+    self.caught_exception_members = set()
+
     # Typecodes for use with `array.array(typecode, [init..])`.
     self.array_typecodes = []
 

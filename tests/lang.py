@@ -2197,7 +2197,7 @@ except ValueError as ex:
 try:
   pass
 except ValueError as ex:
-  ex.__suppress_context__ = True
+  foo(ex.__suppress_context__)
 """))
 
     # Using the exception in other ways yields no requirements.
@@ -2219,26 +2219,15 @@ except ValueError as ex:
 ex.add_note("note")
 """))
 
-    # A previous type of the name applies again after the handler.
+    # Types of names are not affected by the handler.
     self.assertOnlyIn((3, 9), self.detect("""
 ex = "text"
 try:
   pass
 except ValueError as ex:
-  pass
+  text = "text"
 ex.removeprefix("t")
 """))
-
-    # The type of the name is only replaced by the handler that binds it.
-    self.assertEqual([(0, 0), (0, 0)], self.detect("""
-try:
-  pass
-except ValueError as ex:
-  ex = Custom()
-  ex.add_note("note")
-"""))
-
-    # Types of other names assigned in the handler are kept.
     self.assertOnlyIn((3, 9), self.detect("""
 try:
   pass
@@ -2246,6 +2235,275 @@ except ValueError as ex:
   text = "text"
 text.removeprefix("t")
 """))
+
+    # Keyword arguments are not associated with `BaseException`.
+    visitor = self.visit("""
+try:
+  pass
+except ValueError as ex:
+  ex.foo(bar=1)
+""")
+    self.assertEqual([("ex.foo", "bar")], visitor.kwargs())
+
+  def assert_except_handler_body(self, expected, body, exc="ValueError", before=""):
+    source = "{0}\ntry:\n  pass\nexcept {1} as ex:\n  {2}\n".format(
+      before, exc, body.strip().replace("\n", "\n  "))
+    members = [m for m in self.visit(source).members() if m.startswith("BaseException.")]
+    self.assertEqual(expected, members, msg=source)
+
+  def test_except_handler_name_rebound(self):
+    add_note = ["BaseException.add_note"]
+    notes = ["BaseException.__notes__"]
+
+    # The name no longer refers to the caught exception.
+    for body in (
+        "ex = Custom()\nex.add_note('x')",
+        "ex, other = foo()\nex.add_note('x')",
+        "[*ex] = foo()\nex.add_note('x')",
+        "ex += foo()\nex.add_note('x')",
+        "if foo():\n  ex = Custom()\nex.add_note('x')",
+        "for ex in objects:\n  ex.add_note('x')",
+        "for i, ex in objects:\n  ex.add_note('x')",
+        "for ex in objects:\n  pass\nex.add_note('x')",
+        "with foo() as ex:\n  ex.add_note('x')",
+        "with foo() as (a, ex):\n  ex.add_note('x')",
+        "import ex\nex.add_note('x')",
+        "import ex.foo\nex.add_note('x')",
+        "import foo as ex\nex.add_note('x')",
+        "from foo import ex\nex.add_note('x')",
+        "del ex\nex.add_note('x')",
+        "def ex():\n  ex.add_note('x')\nex.add_note('x')",
+        "class ex:\n  pass\nex.add_note('x')",
+        "[ex.add_note(x) for ex in objects]",
+        "[ex.add_note(x) for i in objects for ex in i]",
+        "{ex.add_note(x) for ex in objects}",
+        "{ex.add_note(x): 1 for ex in objects}",
+        "foo(ex.add_note(x) for i, ex in objects)",
+        "lambda ex: ex.add_note('x')",
+        "lambda *ex: ex.add_note('x')",
+        "def foo(ex):\n  ex.add_note('x')",
+        "def foo(*, ex=None):\n  ex.add_note('x')",
+        "def foo(*ex):\n  ex.add_note('x')",
+        "def foo(**ex):\n  ex.add_note('x')",
+        "def foo():\n  ex = Custom()\n  ex.add_note('x')",
+        "class Foo:\n  ex = Custom()\n  ex.add_note('x')",
+    ):
+      self.assert_except_handler_body([], body)
+    self.assertEqual([], self.visit("""
+def foo():
+  try:
+    pass
+  except ValueError as ex:
+    def bar():
+      nonlocal ex
+      ex = Custom()
+      ex.add_note("x")
+    bar()
+    ex.add_note("x")
+""").members())
+
+    # Other names never did.
+    self.assert_except_handler_body([], "other.add_note('x')\nprint(other.__notes__)")
+
+    # The name still refers to the caught exception.
+    for body in (
+        "ex = ex.add_note('x')",
+        "ex += ex.add_note('x')",
+        "ex.add_note('x')\nex = Custom()",
+        "other = ex\nex.add_note('x')",
+        "for i in objects:\n  ex.add_note('x')",
+        "for i in objects:\n  pass\nelse:\n  ex.add_note('x')",
+        "for ex in foo(ex.add_note('x')):\n  pass",
+        "with foo(ex.add_note('x')) as ex:\n  pass",
+        "[ex.add_note(x) for x in objects]",
+        "[x for x in objects if ex.add_note(x)]",
+        "[x for x in objects for y in ex.add_note(x)]",
+        "{ex.add_note(x): x for x in objects}",
+        "{x: ex.add_note(x) for x in objects}",
+        "[x for ex in foo(ex.add_note('x'))]",
+        "[ex for ex in objects]\nex.add_note('x')",
+        "lambda: ex.add_note('x')",
+        "lambda ex=ex.add_note('x'): ex",
+        "lambda ex: ex\nex.add_note('x')",
+        "def foo(x):\n  ex.add_note('x')",
+        "def foo(ex=ex.add_note('x')):\n  pass",
+        "def foo(ex):\n  pass\nex.add_note('x')",
+        "def foo():\n  ex = Custom()\nex.add_note('x')",
+        "def foo():\n  [ex for ex in objects]\n  ex.add_note('x')",
+        "def foo():\n  lambda ex: ex\n  ex.add_note('x')",
+        "@foo(ex.add_note('x'))\ndef ex():\n  pass",
+        "class Foo(foo(ex.add_note('x'))):\n  pass",
+        "class Foo(metaclass=foo(ex.add_note('x'))):\n  pass",
+        "@foo(ex.add_note('x'))\nclass Foo:\n  pass",
+        "class Foo:\n  ex = Custom()\nex.add_note('x')",
+        "foo.ex = Custom()\nex.add_note('x')",
+        "foo[ex] = Custom()\nex.add_note('x')",
+        "try:\n  pass\nexcept KeyError as ex:\n  pass\nex.add_note('x')",
+        "try:\n  pass\nexcept KeyError as other:\n  ex.add_note('x')",
+    ):
+      self.assert_except_handler_body(add_note, body)
+    self.assert_except_handler_body(notes, "for ex in ex.__notes__:\n  print(ex)")
+
+    # Nested comprehensions are only visited once.
+    body = "[x for x in " * 30 + "ex.__notes__" + "]" * 30
+    self.assert_except_handler_body(notes, body)
+
+    # Nested handlers of the same name each refer to their own exception.
+    self.assert_except_handler_body(
+      [], "try:\n  pass\nexcept MyError as ex:\n  ex.add_note('x')",
+      before="class MyError(Exception):\n  def add_note(self, text): pass")
+    self.assert_except_handler_body(
+      add_note, "ex = Custom()\ntry:\n  pass\nexcept KeyError as ex:\n  ex.add_note('x')")
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  def test_except_handler_name_rebound_async(self):
+    source = "async def foo():\n  try:\n    pass\n  except ValueError as ex:\n    "
+    for body in (
+        "async for ex in objects:\n      ex.add_note('x')",
+        "async with foo() as ex:\n      ex.add_note('x')",
+        "async def bar(ex):\n      ex.add_note('x')",
+    ):
+      self.assertEqual([], self.visit(source + body).members(), msg=body)
+
+  @VerminTest.skipUnlessVersion(3, 6)
+  def test_except_handler_name_rebound_annotation(self):
+    self.assert_except_handler_body([], "ex: Custom = Custom()\nex.add_note('x')")
+
+    self.assert_except_handler_body([], "ex.add_note('x')", exc="Errors", before="""
+class MyError(Exception):
+  def add_note(self, text): pass
+Errors: tuple = (MyError,)
+""")
+
+    # Nothing is assigned with only an annotation.
+    self.assert_except_handler_body(["BaseException.add_note"], "ex: Custom\nex.add_note('x')")
+
+  @VerminTest.skipUnlessVersion(3, 8)
+  def test_except_handler_name_rebound_named_expr(self):
+    self.assert_except_handler_body([], "if (ex := Custom()):\n  ex.add_note('x')")
+    self.assert_except_handler_body([], "def foo(ex, /):\n  ex.add_note('x')")
+    self.assert_except_handler_body([], "[(ex := x) for x in objects]\nex.add_note('x')")
+    self.assert_except_handler_body(["BaseException.add_note"], "(ex := ex.add_note('x'))")
+
+  @VerminTest.skipUnlessVersion(3, 10)
+  def test_except_handler_name_rebound_pattern_matching(self):
+    for pattern in ("ex", "[ex]", "[1, *ex]", "{1: 2, **ex}", "Foo() as ex"):
+      self.assert_except_handler_body(
+        [], "match foo:\n  case " + pattern + ":\n    ex.add_note('x')")
+    self.assert_except_handler_body(
+      ["BaseException.add_note"], "match ex:\n  case Foo():\n    ex.add_note('x')")
+
+  def test_except_handler_name_attribute_assigned(self):
+    # Assigning attributes works in all versions, and they can be used afterwards.
+    for body in (
+        "ex.__notes__ = ['x']",
+        "ex.__notes__ = ['x']\nprint(ex.__notes__)",
+        "if not hasattr(ex, '__notes__'):\n  ex.__notes__ = []\nex.__notes__.append('x')",
+        "ex.__notes__, other = foo()\nex.__notes__ += ['x']",
+        "ex.add_note = foo\nex.add_note('x')",
+        "ex.__suppress_context__ = True",
+    ):
+      self.assert_except_handler_body([], body)
+
+    # Reading them before they are assigned does not.
+    for body in (
+        "ex.__notes__ += ['x']",
+        "ex.__notes__ = ex.__notes__ + ['x']",
+        "ex.__notes__[0] = 'x'",
+        "del ex.__notes__",
+        "foo.__notes__ = ['x']\nprint(ex.__notes__)",
+    ):
+      self.assert_except_handler_body(["BaseException.__notes__"], body)
+
+  def test_except_handler_user_defined_members(self):
+    my_error = "class MyError(Exception):\n  "
+    add_note = my_error + "def add_note(self, text): pass\n"
+
+    # The members are not those of `BaseException` when the caught type has its own.
+    for before, exc in (
+        (add_note, "MyError"),
+        (add_note, "(MyError, MyError)"),
+        (add_note + "class SubError(MyError): pass", "SubError"),
+        (add_note + "class SubError(MyError): pass", "(MyError, SubError)"),
+        (add_note + "class SubError(Foo, MyError): pass", "SubError"),
+        (add_note + "Errors = (MyError,)", "Errors"),
+        (add_note + "Alias = MyError", "Alias"),
+        ("class Foo:\n  " + add_note.replace("\n", "\n  "), "Foo.MyError"),
+        (my_error + "if foo:\n    def add_note(self, text): pass", "MyError"),
+        (my_error + "add_note = foo", "MyError"),
+        (my_error + "from foo import add_note", "MyError"),
+        (my_error + "def __init__(self): self.add_note = foo", "MyError"),
+        (my_error + "def foo(): bar.x = 1\n  def add_note(self, text): pass", "MyError"),
+        (add_note + "class SubError(MyError[int]): pass", "SubError"),
+        ("class Sub2(Sub1): pass\nclass Sub1(MyError): pass\n" + add_note, "Sub2"),
+        (add_note + "Errors = MyError\nErrors = ValueError", "Errors"),
+        (my_error + "pass\n" + add_note, "MyError"),
+        (add_note + my_error + "pass", "MyError"),
+    ):
+      self.assert_except_handler_body([], "ex.add_note('x')", exc=exc, before=before)
+    self.assert_except_handler_body([], "print(ex.__notes__)", exc="MyError",
+                                    before=my_error + "__notes__ = ()")
+    self.assert_except_handler_body([], "print(ex.__notes__)", exc="MyError",
+                                    before=my_error + "def __init__(self): self.__notes__ = []")
+
+    # Order of definition doesn't matter.
+    self.assertEqual([], self.visit("""
+def foo():
+  try:
+    pass
+  except MyError as ex:
+    ex.add_note("x")
+""" + add_note).members())
+
+    # Otherwise, they are.
+    for before, exc in (
+        (add_note, "ValueError"),
+        (add_note, "Exception"),
+        (add_note, "(MyError, ValueError)"),
+        (add_note, "foo()"),
+        (add_note + "class OtherError(Exception): pass", "OtherError"),
+        (add_note + "Errors = (MyError, ValueError)", "Errors"),
+        (add_note + "Errors = ()\nErrors = (ValueError,)", "Errors"),
+        ("class Foo:\n  def add_note(self, text): pass", "ValueError"),
+        ("def add_note(text): pass", "ValueError"),
+        (my_error + "pass", "MyError"),
+        (my_error + "def foo(self): add_note = 1", "MyError"),
+        (my_error + "def foo(self, other): other.add_note = 1", "MyError"),
+        ("class MyError(MyError): pass", "MyError"),
+    ):
+      self.assert_except_handler_body(["BaseException.add_note"], "ex.add_note('x')", exc=exc,
+                                      before=before)
+
+    # Only the members that are user-defined are affected.
+    self.assert_except_handler_body(["BaseException.__notes__"],
+                                    "ex.add_note('x')\nprint(ex.__notes__)",
+                                    exc="MyError", before=add_note)
+
+    # The caught exception can be checked to have a user-defined type.
+    for check, expected in (
+        ("isinstance(ex, MyError)", []),
+        ("foo and isinstance(ex, (MyError,))", []),
+        ("isinstance(ex, (MyError, ValueError))", ["BaseException.add_note"]),
+        ("isinstance(ex, ValueError)", ["BaseException.add_note"]),
+        ("isinstance(other, MyError)", ["BaseException.add_note"]),
+        ("issubclass(ex, MyError)", ["BaseException.add_note"]),
+    ):
+      self.assert_except_handler_body(expected, "if " + check + ":\n  ex.add_note('x')",
+                                      exc="Exception", before=add_note)
+
+    # Lookups don't depend on each other, not even with cyclic definitions.
+    self.assertEqual([], self.visit("""
+Base = Error
+class Base(Exception):
+  def add_note(self, text): pass
+class Error(Base): pass
+try:
+  pass
+except Base as ex:
+  ex.add_note("x")
+except Error as ex:
+  ex.add_note("x")
+""").members())
 
   @VerminTest.skipUnlessVersion(3, 10)
   def test_pattern_matching(self):
