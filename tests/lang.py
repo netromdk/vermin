@@ -1179,11 +1179,18 @@ L2: multiple context expressions in a `with` statement with parentheses require 
     self.assertOnlyIn((3, 11), visitor.minimum_versions(), msg=source)
 
   @VerminTest.skipUnlessVersion(3, 5)
-  def test_tuple_unpacking_in_subscript(self):
-    for code in ("grid[(1, *rest)]", "grid[(*rest,)]", "grid[((1,\n *rest))]",
-                 "grid[1, (*rest,)]", b"\xef\xbb\xbfgrid[(1, *rest)]",
-                 b"# coding: latin-1\ngrid[(\"\xe9\", *rest)]"):
-      self.assertOnlyIn((3, 5), self.detect(code), msg=code)
+  @VerminTest.parameterized_args([
+    ["grid[(1, *rest)]"],
+    ["grid[(*rest,)]"],
+    ["grid[((1,\n *rest))]"],
+    ["grid[1, (*rest,)]"],
+    [b"\xef\xbb\xbfgrid[(1, *rest)]"],
+    [b"# coding: latin-1\ngrid[(\"\xe9\", *rest)]"],
+  ])
+  def test_tuple_unpacking_in_subscript(self, source):
+    visitor = self.visit(source)
+    self.assertFalse(visitor.starred_subscript(), msg=source)
+    self.assertOnlyIn((3, 5), visitor.minimum_versions(), msg=source)
 
   @VerminTest.skipUnlessVersion(3, 11)
   @VerminTest.parameterized_args([
