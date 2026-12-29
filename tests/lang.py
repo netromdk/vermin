@@ -1177,10 +1177,27 @@ L2: multiple context expressions in a `with` statement with parentheses require 
       self.assertOnlyIn((3, 5), self.detect(code), msg=code)
 
   @VerminTest.skipUnlessVersion(3, 11)
-  def test_starred_vararg_annotation(self):
-    for evaluate in (False, True):
-      self.config.set_eval_annotations(evaluate)
-      self.assertOnlyIn((3, 11), self.detect("def f(*args: *tuple[int, str]): return args"))
+  @VerminTest.parameterized_args([
+    ["def f(*args: *tuple[int, str]): return args", False],
+    ["def f(*args: *tuple[int, str]): return args", True],
+    ["async def f(*args: *Ts): pass", False],
+    ["async def f(*args: *Ts): pass", True],
+  ])
+  def test_starred_vararg_annotation(self, source, evaluate):
+    self.config.set_eval_annotations(evaluate)
+    visitor = self.visit(source)
+    self.assertTrue(visitor.starred_vararg_annotation(), msg=source)
+    self.assertFalse(visitor.starred_subscript(), msg=source)
+    self.assertOnlyIn((3, 11), visitor.minimum_versions(), msg=source)
+
+  @VerminTest.parameterized_args([
+    ["def f(*args: tuple[int, str]): pass"],
+    ["def f(**kwargs: tuple[int, str]): pass"],
+  ])
+  def test_no_starred_vararg_annotation(self, source):
+    visitor = self.visit(source)
+    self.assertFalse(visitor.starred_vararg_annotation(), msg=source)
+    self.assertEqual([(0, 0), (0, 0)], visitor.minimum_versions(), msg=source)
 
   def test_ellipsis_in_slices(self):
     visitor = self.visit('x[...]')
