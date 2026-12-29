@@ -2314,7 +2314,8 @@ ast.Call(func=ast.Name)."""
       if isinstance(slices_node, ast.Tuple):
         if self.__is_starred_subscript(slices_node):
           self.__s.starred_subscript = True
-          self.__vvprint("starred subscript", line=node.lineno, versions=[None, (3, 11)])
+          self.__vvprint("starred subscript (`a[1, *rest]`)", line=node.lineno,
+                         versions=[None, (3, 11)])
         for n in slices_node.elts:
           if is_ellipsis_node(n):
             self.__s.ellipsis_nodes_in_slices.add(n)
