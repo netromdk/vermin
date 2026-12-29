@@ -810,25 +810,25 @@ day = Day.SUNDAY
 """))
 
   def test_MONDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import MONDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import MONDAY"))
 
   def test_TUESDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import TUESDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import TUESDAY"))
 
   def test_WEDNESDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import WEDNESDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import WEDNESDAY"))
 
   def test_THURSDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import THURSDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import THURSDAY"))
 
   def test_FRIDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import FRIDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import FRIDAY"))
 
   def test_SATURDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import SATURDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import SATURDAY"))
 
   def test_SUNDAY_of_calendar(self):
-    self.assertOnlyIn((3, 10), self.detect("from calendar import SUNDAY"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("from calendar import SUNDAY"))
 
   def test_JANUARY_of_calendar_Month(self):
     self.assertOnlyIn((3, 12), self.detect("""
@@ -4003,3 +4003,135 @@ something.Final
 
   def test_HAS_PSK_TLS13_of_ssl(self):
     self.assertOnlyIn((3, 15), self.detect("from ssl import HAS_PSK_TLS13"))
+
+  def test_EXACT_TOKEN_TYPES_of_token(self):
+    self.assertOnlyIn((3, 8), self.detect("from token import EXACT_TOKEN_TYPES"))
+
+  def test_index_pages_of_SimpleHTTPRequestHandler_from_http_server(self):
+    self.assertOnlyIn((3, 12),
+                      self.detect("from http.server import SimpleHTTPRequestHandler\n"
+                                  "SimpleHTTPRequestHandler.index_pages"))
+
+  def test_st_birthtime_ns_of_stat_result_from_os(self):
+    self.assertOnlyIn((3, 12),
+                      self.detect("from os import stat_result\n"
+                                  "stat_result.st_birthtime_ns"))
+
+  def test_AF_HYPERV_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import AF_HYPERV"))
+
+  def test_HVSOCKET_ADDRESS_FLAG_PASSTHRU_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HVSOCKET_ADDRESS_FLAG_PASSTHRU"))
+
+  def test_HVSOCKET_CONNECTED_SUSPEND_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HVSOCKET_CONNECTED_SUSPEND"))
+
+  def test_HVSOCKET_CONNECT_TIMEOUT_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HVSOCKET_CONNECT_TIMEOUT"))
+
+  def test_HVSOCKET_CONNECT_TIMEOUT_MAX_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HVSOCKET_CONNECT_TIMEOUT_MAX"))
+
+  def test_HV_GUID_BROADCAST_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_BROADCAST"))
+
+  def test_HV_GUID_CHILDREN_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_CHILDREN"))
+
+  def test_HV_GUID_LOOPBACK_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_LOOPBACK"))
+
+  def test_HV_GUID_PARENT_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_PARENT"))
+
+  def test_HV_GUID_WILDCARD_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_WILDCARD"))
+
+  def test_HV_GUID_ZERO_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_GUID_ZERO"))
+
+  def test_HV_PROTOCOL_RAW_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import HV_PROTOCOL_RAW"))
+
+  def test_OP_ENABLE_KTLS_of_ssl(self):
+    self.assertOnlyIn((3, 12), self.detect("from ssl import OP_ENABLE_KTLS"))
+
+  def test_OP_LEGACY_SERVER_CONNECT_of_ssl(self):
+    self.assertOnlyIn((3, 12), self.detect("from ssl import OP_LEGACY_SERVER_CONNECT"))
+
+  def test_WAVE_FORMAT_EXTENSIBLE_of_wave(self):
+    self.assertOnlyIn((3, 12), self.detect("from wave import WAVE_FORMAT_EXTENSIBLE"))
+
+  def test_hasjump_of_dis(self):
+    self.assertOnlyIn((3, 13), self.detect("from dis import hasjump"))
+
+  def test_origin_of_Distribution_from_importlib_metadata(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("from importlib.metadata import Distribution\n"
+                                  "Distribution.origin"))
+
+  def test_SF_DATALESS_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import SF_DATALESS"))
+
+  def test_SF_FIRMLINK_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import SF_FIRMLINK"))
+
+  def test_SF_RESTRICTED_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import SF_RESTRICTED"))
+
+  def test_SF_SETTABLE_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import SF_SETTABLE"))
+
+  def test_UF_DATAVAULT_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import UF_DATAVAULT"))
+
+  def test_UF_SETTABLE_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import UF_SETTABLE"))
+
+  def test_UF_TRACKED_of_stat(self):
+    self.assertOnlyIn((3, 13), self.detect("from stat import UF_TRACKED"))
+
+  def test_loop_factory_of_IsolatedAsyncioTestCase_from_unittest(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("from unittest import IsolatedAsyncioTestCase\n"
+                                  "IsolatedAsyncioTestCase.loop_factory"))
+
+  def test_info_of_Path_from_pathlib(self):
+    self.assertOnlyIn((3, 14), self.detect("from pathlib import Path\nPath.info"))
+
+  def test_TSTRING_END_of_token(self):
+    self.assertOnlyIn((3, 14), self.detect("from token import TSTRING_END"))
+
+  def test_TSTRING_MIDDLE_of_token(self):
+    self.assertOnlyIn((3, 14), self.detect("from token import TSTRING_MIDDLE"))
+
+  def test_TSTRING_START_of_token(self):
+    self.assertOnlyIn((3, 14), self.detect("from token import TSTRING_START"))
+
+  def test_MB_ICONERROR_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import MB_ICONERROR"))
+
+  def test_MB_ICONINFORMATION_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import MB_ICONINFORMATION"))
+
+  def test_MB_ICONSTOP_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import MB_ICONSTOP"))
+
+  def test_MB_ICONWARNING_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import MB_ICONWARNING"))
+
+  def test_SND_SENTRY_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import SND_SENTRY"))
+
+  def test_SND_SYNC_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import SND_SYNC"))
+
+  def test_SND_SYSTEM_of_winsound(self):
+    self.assertOnlyIn((3, 14), self.detect("from winsound import SND_SYSTEM"))
+
+  def test_XML_ERROR_NOT_STARTED_of_xml_parsers_expat_errors(self):
+    self.assertOnlyIn((3, 14),
+                      self.detect("from xml.parsers.expat.errors import XML_ERROR_NOT_STARTED"))
+
+  def test_ZLIBNG_VERSION_of_zlib(self):
+    self.assertOnlyIn((3, 14), self.detect("from zlib import ZLIBNG_VERSION"))

@@ -5181,7 +5181,7 @@ from test.support import check_disallow_instantiation
     self.assertOnlyIn((3, 15), self.detect("import wave\nwave.Wave_write.setformat()"))
 
   def test_setparams_of_Wave_write(self):
-    self.assertOnlyIn((3, 15), self.detect("import wave\nwave.Wave_write.setparams()"))
+    self.assertOnlyIn(((2, 0), (3, 0)), self.detect("import wave\nwave.Wave_write.setparams()"))
 
   def test_is_valid_name_of_xml(self):
     self.assertOnlyIn((3, 15), self.detect("from xml import is_valid_name"))
@@ -5226,3 +5226,132 @@ from test.support import check_disallow_instantiation
 
   def test_b2a_base85_of_binascii(self):
     self.assertOnlyIn((3, 15), self.detect("from binascii import b2a_base85"))
+
+  def test_moveto_of_Canvas_from_tkinter(self):
+    self.assertOnlyIn((3, 8), self.detect("from tkinter import Canvas\nCanvas.moveto()"))
+
+  def test_transparency_get_of_PhotoImage_from_tkinter(self):
+    self.assertOnlyIn((3, 8),
+                      self.detect("from tkinter import PhotoImage\n"
+                                  "PhotoImage.transparency_get()"))
+
+  def test_transparency_set_of_PhotoImage_from_tkinter(self):
+    self.assertOnlyIn((3, 8),
+                      self.detect("from tkinter import PhotoImage\n"
+                                  "PhotoImage.transparency_set()"))
+
+  def test_selection_from_of_Spinbox_from_tkinter(self):
+    self.assertOnlyIn((3, 8), self.detect("from tkinter import Spinbox\nSpinbox.selection_from()"))
+
+  def test_selection_present_of_Spinbox_from_tkinter(self):
+    self.assertOnlyIn((3, 8),
+                      self.detect("from tkinter import Spinbox\n"
+                                  "Spinbox.selection_present()"))
+
+  def test_selection_range_of_Spinbox_from_tkinter(self):
+    self.assertOnlyIn((3, 8), self.detect("from tkinter import Spinbox\nSpinbox.selection_range()"))
+
+  def test_selection_to_of_Spinbox_from_tkinter(self):
+    self.assertOnlyIn((3, 8), self.detect("from tkinter import Spinbox\nSpinbox.selection_to()"))
+
+  def test_bin_of_enum(self):
+    self.assertOnlyIn((3, 11), self.detect("import enum\nenum.bin()"))
+
+  def test_createSocket_of_SysLogHandler_from_logging_handlers(self):
+    self.assertOnlyIn((3, 11),
+                      self.detect("from logging.handlers import SysLogHandler\n"
+                                  "SysLogHandler.createSocket()"))
+
+  def test_get_context_of_Handle_from_asyncio(self):
+    self.assertOnlyIn((3, 12), self.detect("from asyncio import Handle\nHandle.get_context()"))
+
+  def test_get_proxy_response_headers_of_HTTPConnection_from_http_client(self):
+    self.assertOnlyIn((3, 12),
+                      self.detect("from http.client import HTTPConnection\n"
+                                  "HTTPConnection.get_proxy_response_headers()"))
+
+  def test_getChildren_of_Logger_from_logging(self):
+    self.assertOnlyIn((3, 12), self.detect("from logging import Logger\nLogger.getChildren()"))
+
+  def test_getHandlerByName_of_logging(self):
+    self.assertOnlyIn((3, 12), self.detect("import logging\nlogging.getHandlerByName()"))
+
+  def test_getHandlerNames_of_logging(self):
+    self.assertOnlyIn((3, 12), self.detect("import logging\nlogging.getHandlerNames()"))
+
+  def test__getframemodulename_of_sys(self):
+    self.assertOnlyIn((3, 12), self.detect("import sys\nsys._getframemodulename()"))
+
+  def test_teleport_of_turtle(self):
+    self.assertOnlyIn((3, 12), self.detect("import turtle\nturtle.teleport()"))
+
+  def test_addDuration_of_TestResult_from_unittest(self):
+    self.assertOnlyIn((3, 12),
+                      self.detect("from unittest import TestResult\n"
+                                  "TestResult.addDuration()"))
+
+  def test_is_symlink_of_Path_from_zipfile(self):
+    self.assertOnlyIn((3, 12), self.detect("from zipfile import Path\nPath.is_symlink()"))
+
+  def test_format_of_Signature_from_inspect(self):
+    self.assertOnlyIn((3, 13), self.detect("from inspect import Signature\nSignature.format()"))
+
+  def test_add_flag_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.add_flag()"))
+
+  def test_get_flags_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.get_flags()"))
+
+  def test_get_info_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.get_info()"))
+
+  def test_remove_flag_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.remove_flag()"))
+
+  def test_set_flags_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.set_flags()"))
+
+  def test_set_info_of_Maildir_from_mailbox(self):
+    self.assertOnlyIn((3, 13), self.detect("from mailbox import Maildir\nMaildir.set_info()"))
+
+  def test_android_ver_of_platform(self):
+    self.assertOnlyIn((3, 13), self.detect("import platform\nplatform.android_ver()"))
+
+  def test_copy_replace_of_PhotoImage_from_tkinter(self):
+    self.assertOnlyIn((3, 13),
+                      self.detect("from tkinter import PhotoImage\n"
+                                  "PhotoImage.copy_replace()"))
+
+  def test_data_of_PhotoImage_from_tkinter(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import PhotoImage\nPhotoImage.data()"))
+
+  def test_read_of_PhotoImage_from_tkinter(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import PhotoImage\nPhotoImage.read()"))
+
+  def test_disable_current_event_of_Bdb_from_bdb(self):
+    self.assertOnlyIn((3, 14), self.detect("from bdb import Bdb\nBdb.disable_current_event()"))
+
+  def test_restart_events_of_Bdb_from_bdb(self):
+    self.assertOnlyIn((3, 14), self.detect("from bdb import Bdb\nBdb.restart_events()"))
+
+  def test_start_trace_of_Bdb_from_bdb(self):
+    self.assertOnlyIn((3, 14), self.detect("from bdb import Bdb\nBdb.start_trace()"))
+
+  def test_stop_trace_of_Bdb_from_bdb(self):
+    self.assertOnlyIn((3, 14), self.detect("from bdb import Bdb\nBdb.stop_trace()"))
+
+  def test_prepare_context_of_ThreadPoolExecutor_from_concurrent_futures(self):
+    self.assertOnlyIn((3, 14),
+                      self.detect("from concurrent.futures import ThreadPoolExecutor\n"
+                                  "ThreadPoolExecutor.prepare_context()"))
+
+  def test_memoryview_at_of_ctypes(self):
+    self.assertOnlyIn((3, 14), self.detect("import ctypes\nctypes.memoryview_at()"))
+
+  def test_win32_code_page_search_function_of_encodings(self):
+    self.assertOnlyIn((3, 14),
+                      self.detect("import encodings\n"
+                                  "encodings.win32_code_page_search_function()"))
+
+  def test_clear_tool_id_of_sys_monitoring(self):
+    self.assertOnlyIn((3, 14), self.detect("import sys.monitoring\nsys.monitoring.clear_tool_id()"))

@@ -235,3 +235,8 @@ from concurrent.interpreters import ExecutionFailed
 
   def test_WrongDocumentErr_of_xml_dom(self):
     self.assertOnlyIn(((2, 1), (3, 0)), self.detect("from xml.dom import WrongDocumentErr"))
+
+  def test_BrokenInterpreterPool_of_concurrent_futures_interpreter(self):
+    self.assertOnlyIn((3, 14),
+                      self.detect("from concurrent.futures.interpreter import "
+                                  "BrokenInterpreterPool"))
