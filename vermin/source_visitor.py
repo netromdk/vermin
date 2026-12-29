@@ -565,10 +565,13 @@ class SourceVisitor(ast.NodeVisitor):
       mins = self.__add_versions_entity(mins, (None, (3, 11)), "`except*`")
 
     if self.starred_subscript():
-      mins = self.__add_versions_entity(mins, (None, (3, 11)), "starred subscript")
+      mins = self.__add_versions_entity(mins, (None, (3, 11)),
+                                        "starred subscript (`a[1, *rest]`)", plural=False)
 
     if self.starred_vararg_annotation():
-      mins = self.__add_versions_entity(mins, (None, (3, 11)), "starred vararg annotation")
+      mins = self.__add_versions_entity(mins, (None, (3, 11)),
+                                        "starred vararg annotation (`def f(*args: *Ts)`)",
+                                        plural=False)
 
     if self.metaclass_class_keyword():
       mins = self.__add_versions_entity(mins, (None, (3, 0)), "'metaclass' class keyword")
