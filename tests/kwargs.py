@@ -5114,4 +5114,24 @@ class Movie(TD, closed=True):
                                            "class Movie(t.TypedDict, extra_items=int): pass"))
 
   def test_unrelated_class_keywords(self):
-    self.assertNotIn((3, 15), self.detect("class Movie(Base, closed=True, extra_items=int): pass"))
+    visitor = self.visit("class Movie(Base, closed=True, extra_items=int): pass")
+    self.assertEqual([], visitor.kwargs())
+    self.assertNotIn((3, 15), visitor.minimum_versions())
+
+  def test_unrelated_aliased_class_keywords(self):
+    visitor = self.visit("""
+import collections
+Base = collections.UserDict
+class Movie(Base, closed=True, unrelated=True):
+  pass
+""")
+    self.assertEqual([], visitor.kwargs())
+
+  def test_closed_of_typing_TypedDict_multiple_bases(self):
+    visitor = self.visit("""
+from typing import TypedDict
+class Movie(Base, TypedDict, closed=True):
+  pass
+""")
+    self.assertEqual([("typing.TypedDict", "closed")], visitor.kwargs())
+    self.assertOnlyIn((3, 15), visitor.minimum_versions())
