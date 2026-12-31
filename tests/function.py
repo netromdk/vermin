@@ -1172,8 +1172,8 @@ c.total()
   def test_repeat_from_timeit(self):
     self.assertOnlyIn(((2, 6), (3, 0)), self.detect("import timeit\ntimeit.repeat()"))
 
-  def test_info_patchlevel_from_tkinter(self):
-    self.assertOnlyIn((3, 11), self.detect("import tkinter\ntkinter.info_patchlevel()"))
+  def test_info_patchlevel_from_tkinter_Misc(self):
+    self.assertOnlyIn((3, 11), self.detect("from tkinter import Misc\nMisc.info_patchlevel()"))
 
   def test_warnpy3k_from_warnings(self):
     self.assertOnlyIn((2, 6), self.detect("import warnings\nwarnings.warnpy3k()"))
@@ -5129,14 +5129,14 @@ from test.support import check_disallow_instantiation
   def test_search_all_of_Text(self):
     self.assertOnlyIn((3, 15), self.detect("import tkinter\ntkinter.Text.search_all()"))
 
-  def test_grid_content_of_tkinter(self):
-    self.assertOnlyIn((3, 15), self.detect("import tkinter\ntkinter.grid_content()"))
+  def test_grid_content_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 15), self.detect("from tkinter import Misc\nMisc.grid_content()"))
 
-  def test_pack_content_of_tkinter(self):
-    self.assertOnlyIn((3, 15), self.detect("import tkinter\ntkinter.pack_content()"))
+  def test_pack_content_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 15), self.detect("from tkinter import Misc\nMisc.pack_content()"))
 
-  def test_place_content_of_tkinter(self):
-    self.assertOnlyIn((3, 15), self.detect("import tkinter\ntkinter.place_content()"))
+  def test_place_content_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 15), self.detect("from tkinter import Misc\nMisc.place_content()"))
 
   def test_TypeForm_from_typing(self):
     self.assertOnlyIn((3, 15), self.detect("from typing import TypeForm"))

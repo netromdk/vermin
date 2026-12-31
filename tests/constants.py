@@ -2041,9 +2041,6 @@ month = Month.DECEMBER
   def test_supports_follow_symlinks_of_os(self):
     self.assertOnlyIn((3, 3), self.detect("from os import supports_follow_symlinks"))
 
-  def test_info_of_pathlib(self):
-    self.assertOnlyIn((3, 14), self.detect("from pathlib import info"))
-
   def test_HIGHEST_PROTOCOL_of_pickle(self):
     self.assertOnlyIn(((2, 3), (3, 0)), self.detect("from pickle import HIGHEST_PROTOCOL"))
 

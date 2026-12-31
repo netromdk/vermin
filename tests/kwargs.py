@@ -473,7 +473,7 @@ signature(annotation_format=True)
     self.assertOnlyIn((3, 3), self.detect("import io\nio.TextIOWrapper(write_through=True)"))
 
   def test_encoding_of_TextIOWrapper_reconfigure_from_io(self):
-    self.assertOnlyIn((3, 11),
+    self.assertOnlyIn((3, 7),
                       self.detect("import io\nio.TextIOWrapper.reconfigure(encoding=None)"))
 
   def test_func_of_accumulate_from_itertools(self):

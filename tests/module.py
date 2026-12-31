@@ -287,7 +287,7 @@ class VerminModuleTests(VerminTest):
     self.assertOnlyIn((3, 0), self.detect("import _dummy_thread"))
 
   def test_dummy_threading(self):
-    self.assertOnlyIn((2, 3), self.detect("import dummy_threading"))
+    self.assertOnlyIn(((2, 3), (3, 0)), self.detect("import dummy_threading"))
 
   def test_email(self):
     self.assertOnlyIn(((2, 2), (3, 0)), self.detect("import email"))

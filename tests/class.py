@@ -115,14 +115,14 @@ class VerminClassMemberTests(VerminTest):
   def test_DevpollSelector_of_selectors(self):
     self.assertOnlyIn((3, 5), self.detect("from selectors import DevpollSelector"))
 
-  def test_Handlers_of_signals(self):
-    self.assertOnlyIn((3, 5), self.detect("from signals import Handlers"))
+  def test_Handlers_of_signal(self):
+    self.assertOnlyIn((3, 5), self.detect("from signal import Handlers"))
 
-  def test_Sigmasks_of_signals(self):
-    self.assertOnlyIn((3, 5), self.detect("from signals import Sigmasks"))
+  def test_Sigmasks_of_signal(self):
+    self.assertOnlyIn((3, 5), self.detect("from signal import Sigmasks"))
 
-  def test_Signals_of_signals(self):
-    self.assertOnlyIn((3, 5), self.detect("from signals import Signals"))
+  def test_Signals_of_signal(self):
+    self.assertOnlyIn((3, 5), self.detect("from signal import Signals"))
 
   def test_StartupState_from_site(self):
     self.assertOnlyIn((3, 15), self.detect("from site import StartupState"))
@@ -631,9 +631,6 @@ from concurrent.futures import InterpreterPoolExecutor
 
   def test_Traversable_of_importlib_abc(self):
     self.assertOnlyIn((3, 9), self.detect("from importlib.abc import Traversable"))
-
-  def test_TraversableReader_of_importlib_abc(self):
-    self.assertOnlyIn((3, 9), self.detect("from importlib.abc import TraversableReader"))
 
   def test_TraversableResources_of_importlib_abc(self):
     self.assertOnlyIn((3, 9), self.detect("from importlib.abc import TraversableResources"))
