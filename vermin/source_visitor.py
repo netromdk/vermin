@@ -936,6 +936,19 @@ class SourceVisitor(ast.NodeVisitor):
   def __resolve_module_name(self, name):
     return self.__s.module_as_name[name] if name in self.__s.module_as_name else name
 
+  def __resolve_class_base(self, node):
+    if isinstance(node, ast.Name):
+      name = node.id
+      if name in self.__s.module_as_name:
+        return self.__s.module_as_name[name]
+      if name in self.__s.name_res:
+        return self.__s.name_res[name]
+      if name in self.__s.import_mem_mod:
+        return dotted_name([self.__s.import_mem_mod[name], name])
+      return None
+    parts = self.__get_attribute_name(node)
+    return dotted_name(parts) if parts else None
+
   def __get_attribute_name(self, node):
     """Retrieve full attribute name path, like ["ipaddress", "IPv4Address"] from:
     `Attribute(value=Name(id='ipaddress', ctx=Load()), attr='IPv4Address', ctx=Load())`
@@ -1944,6 +1957,17 @@ ast.Call(func=ast.Name)."""
         if keyword.arg == "metaclass":
           self.__s.metaclass_class_keyword = True
           self.__vvprint("'metaclass' class keyword", versions=[None, (3, 0)])
+        elif keyword.arg in ("closed", "extra_items"):
+          for base in node.bases:
+            base_name = self.__resolve_class_base(base)
+            if base_name is None or \
+               (base_name, keyword.arg) not in self.__s.kwargs_reqs_rules:
+              continue
+            self.__s.function_name_stack.append(base_name)
+            try:
+              self.visit_keyword(keyword)
+            finally:
+              self.__s.function_name_stack.pop()
 
     if sys.version_info >= (3, 12) and len(node.type_params) > 0:
       self.__s.generic_class = True
