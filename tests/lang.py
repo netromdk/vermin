@@ -499,14 +499,13 @@ class VerminLanguageTests(VerminTest):
       self.assertTrue(visitor.async_generator())
       self.assertOnlyIn((3, 6), visitor.minimum_versions())
 
-    # 3.7 = await in comprehension.
-    if current_version() >= (3, 7):
-      visitor = self.visit("async def func():\n"
-                           "  yield 42\n"
-                           "  d = [v for v in await other()]")
-      self.assertTrue(visitor.async_generator())
-      self.assertTrue(visitor.await_in_comprehension())
-      self.assertOnlyIn((3, 7), visitor.minimum_versions())
+    # The first iterable is evaluated outside of the comprehension.
+    visitor = self.visit("async def func():\n"
+                         "  yield 42\n"
+                         "  d = [v for v in await other()]")
+    self.assertTrue(visitor.async_generator())
+    self.assertFalse(visitor.await_in_comprehension())
+    self.assertOnlyIn((3, 6), visitor.minimum_versions())
 
   @VerminTest.skipUnlessVersion(3, 6)
   def test_async_generator_without_await(self):
@@ -575,16 +574,49 @@ class VerminLanguageTests(VerminTest):
       self.assertFalse(visitor.async_generator())
       self.assertOnlyIn((3, 5), visitor.minimum_versions())
 
-  @VerminTest.skipUnlessVersion(3, 7)
+  @VerminTest.skipUnlessVersion(3, 8)
   def test_async_comprehension(self):
-    self.assertOnlyIn((3, 7), self.detect("[i async for i in iter() if i % 2]"))
+    self.assertOnlyIn((3, 6), self.detect("[i async for i in iter() if i % 2]"))
     self.assertOnlyIn((3, 10), self.detect("[i async for i in aiter() if i % 2]"))
 
-  @VerminTest.skipUnlessVersion(3, 7)
+    # Verified by compiling each with 3.5 to 3.15.
+    for (version, exprs) in (
+      ((3, 5), ("[x for x in await y]", "[[x for x in y] for z in await w]")),
+      ((3, 6), ("[x async for x in y]", "{x async for x in y}", "{x: 1 async for x in y}",
+                "(x async for x in y)", "[x for x in [z async for z in y]]",
+                "[[x async for x in y] async for z in w]",
+                "([x async for x in y] async for z in w)")),
+      ((3, 7), ("[(x async for x in y) for z in w]", "lambda: (x async for x in y)")),
+      ((3, 11), ("[[x async for x in y] for z in w]", "([x async for x in y] for z in w)",
+                 "{k: [x async for x in y] for k in w}",
+                 "[z for z in w for a in [x async for x in y]]",
+                 "[z for z in w if [x async for x in y]]",
+                 "[[[x async for x in y] for z in w] for a in b]"))):
+      for expr in exprs:
+        self.assertOnlyIn(version, self.detect("async def f():\n  return " + expr), expr)
+
+    for source in ("x = (x async for x in y)", "def f():\n  return (x async for x in y)",
+                   "async def f():\n  def g():\n    return (x async for x in y)"):
+      self.assertOnlyIn((3, 7), self.detect(source), source)
+
+  @VerminTest.skipUnlessVersion(3, 8)
   def test_await_in_comprehension(self):
     visitor = self.visit("[await fun() for fun in funcs if await condition()]")
     self.assertTrue(visitor.await_in_comprehension())
-    self.assertOnlyIn((3, 7), visitor.minimum_versions())
+    self.assertOnlyIn((3, 6), visitor.minimum_versions())
+
+    for (version, exprs) in (
+      ((3, 6), ("[await x for x in y]", "[x for x in y if await x]", "(await x for x in y)",
+                "[x for x in y for z in await x]", "[[x for x in await y] for z in w]",
+                "[[await x for x in y] async for z in w]")),
+      ((3, 7), ("[(await x for x in y) for z in w]",)),
+      ((3, 11), ("[[await x for x in y] for z in w]", "([await x for x in y] for z in w)",
+                 "[[x for x in y if await x] for z in w]"))):
+      for expr in exprs:
+        self.assertOnlyIn(version, self.detect("async def f():\n  return " + expr), expr)
+
+    visitor = self.visit("async def f():\n  return [await x for x in y]  # novermin")
+    self.assertFalse(visitor.await_in_comprehension())
 
   @VerminTest.skipUnlessVersion(3, 5)
   def test_async_for(self):

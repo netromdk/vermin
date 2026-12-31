@@ -71,6 +71,8 @@ def assign_target_walk(node):
       todo.extend(ast.iter_child_nodes(node))
       yield node
 
+COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
 class SourceVisitor(ast.NodeVisitor):
   def __init__(self, config, path=None, source=None):
     super().__init__()
@@ -142,6 +144,12 @@ class SourceVisitor(ast.NodeVisitor):
 
   def async_comprehension(self):
     return self.__s.async_comprehension
+
+  def async_generator_expression(self):
+    return self.__s.async_generator_expression
+
+  def nested_async_comprehension(self):
+    return self.__s.nested_async_comprehension
 
   def await_in_comprehension(self):
     return self.__s.await_in_comprehension
@@ -435,14 +443,19 @@ class SourceVisitor(ast.NodeVisitor):
     if self.async_generator():
       mins = self.__add_versions_entity(mins, (None, (3, 6)), "async generators")
 
-    # NOTE: While async comprehensions and await in comprehensions should be in 3.6, they were first
-    # put into 3.7 for some reason!
-
     if self.async_comprehension():
-      mins = self.__add_versions_entity(mins, (None, (3, 7)), "async comprehensions")
+      mins = self.__add_versions_entity(mins, (None, (3, 6)), "async comprehensions")
 
     if self.await_in_comprehension():
-      mins = self.__add_versions_entity(mins, (None, (3, 7)), "await in comprehension")
+      mins = self.__add_versions_entity(mins, (None, (3, 6)), "await in comprehension")
+
+    if self.async_generator_expression():
+      mins = self.__add_versions_entity(mins, (None, (3, 7)),
+                                        "async generator expression outside async function")
+
+    if self.nested_async_comprehension():
+      mins = self.__add_versions_entity(mins, (None, (3, 11)),
+                                        "async comprehension inside comprehension")
 
     if self.async_for():
       mins = self.__add_versions_entity(mins, (None, (3, 5)), "async for-loop")
@@ -1877,7 +1890,9 @@ ast.Call(func=ast.Name)."""
     return True
 
   def visit_FunctionDef(self, node):
+    in_async_function, self.__s.in_async_function = self.__s.in_async_function, False
     self.__handle_FunctionDef(node)
+    self.__s.in_async_function = in_async_function
 
   def __has_yield_in_scope(self, node):
     if hasattr(node, "lineno") and self.__is_no_line(node.lineno):
@@ -1898,7 +1913,7 @@ ast.Call(func=ast.Name)."""
     return False
 
   def visit_AsyncFunctionDef(self, node):
-    seen_await = self.__s.seen_await
+    in_async_function, self.__s.in_async_function = self.__s.in_async_function, True
     if self.__handle_FunctionDef(node):
       self.__s.coroutines = True
       self.__vvprint("coroutines (async)", line=node.lineno, versions=[None, (3, 5)], plural=True)
@@ -1906,21 +1921,20 @@ ast.Call(func=ast.Name)."""
         self.__s.async_generator = True
         self.__vvprint("async generators (yield in async function)",
                        line=node.lineno, versions=[None, (3, 6)], plural=True)
-
-      # Reset to seen awaits before async function.
-      self.__s.seen_await = seen_await
+    self.__s.in_async_function = in_async_function
 
   def visit_Lambda(self, node):
+    in_async_function, self.__s.in_async_function = self.__s.in_async_function, False
     user_defs_copy = self.__s.user_defs.copy()
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
+    self.__s.in_async_function = in_async_function
 
   def visit_Await(self, node):
     if self.__is_no_line(node.lineno):
       return
     self.__s.coroutines = True
     self.__vvprint("coroutines (await)", versions=[None, (3, 5)], plural=True)
-    self.__s.seen_await += 1
     self.generic_visit(node)
 
   def visit_ClassDef(self, node):
@@ -2086,17 +2100,75 @@ ast.Call(func=ast.Name)."""
   # first! But they aren't handled in `visit_comprehension()` because they'd be evaluated twice
   # then.
 
-  def __handle_comprehensions(self, comps):
-    """Expects a list of `ast.comprehension` nodes. Returns previous user-defs."""
+  def __handle_comprehensions(self, node):
+    """Expects a comprehension node. Returns previous user-defs."""
+    if node not in self.__s.async_checked_comprehensions:
+      for comp in self.__comprehension_scope([node]):
+        if isinstance(comp, COMPREHENSIONS):
+          self.__check_async_comprehensions(comp, self.__s.in_async_function)
+
     user_defs_copy = self.__s.user_defs.copy()
-    for comp in comps:
+    for comp in node.generators:
       for target in assign_target_walk(comp.target):
         self.__add_user_def_node(target)
     return user_defs_copy
 
+  def __comprehension_scope(self, nodes):
+    """All nodes evaluated in the same scope as `nodes`. A comprehension is included but only its
+    first iterable is evaluated outside of it."""
+    found = []
+    pending = list(nodes)
+    while len(pending) > 0:
+      node = pending.pop()
+      found.append(node)
+      if isinstance(node, COMPREHENSIONS):
+        pending.append(node.generators[0].iter)
+      elif isinstance(node, ast.Lambda):
+        pending += [d for d in node.args.defaults + node.args.kw_defaults if d is not None]
+      else:
+        pending += ast.iter_child_nodes(node)
+    return found
+
+  def __check_async_comprehensions(self, node, parent_async, parent_comp=False):
+    """Check comprehension and the ones inside it for `async for` and `await`. `parent_async` tells
+    if it's in the scope of an async function or async comprehension."""
+    self.__s.async_checked_comprehensions.add(node)
+    if self.__is_no_line(node.lineno):
+      return
+    first = node.generators[0]
+    nodes = [first.target] + first.ifs + node.generators[1:]
+    nodes += [n for n in (getattr(node, name, None) for name in ("elt", "key", "value"))
+              if n is not None]
+    nodes = self.__comprehension_scope(nodes)
+
+    is_async = False
+    if any(getattr(comp, "is_async", 0) == 1 for comp in node.generators):
+      is_async = True
+      self.__s.async_comprehension = True
+      self.__vvprint("async comprehensions", line=node.lineno, versions=[None, (3, 6)], plural=True)
+    if any(isinstance(n, getattr(ast, "Await", ())) for n in nodes):
+      is_async = True
+      self.__s.await_in_comprehension = True
+      self.__vvprint("await in comprehensions", line=node.lineno, versions=[None, (3, 6)])
+
+    if is_async and not parent_async:
+      if isinstance(node, ast.GeneratorExp):
+        self.__s.async_generator_expression = True
+        self.__vvprint("async generator expression outside async function", line=node.lineno,
+                       versions=[None, (3, 7)])
+      elif parent_comp:
+        # The outer comprehension becomes async implicitly.
+        self.__s.nested_async_comprehension = True
+        self.__vvprint("async comprehension inside comprehension", line=node.lineno,
+                       versions=[None, (3, 11)])
+
+    for n in nodes:
+      if isinstance(n, COMPREHENSIONS):
+        self.__check_async_comprehensions(n, is_async, True)
+
   def visit_ListComp(self, node):
     self.__check_unpacking_in_comprehension(node.elt)
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    user_defs_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
 
@@ -2105,13 +2177,13 @@ ast.Call(func=ast.Name)."""
     self.__s.set_comp = True
     self.__vvprint("set comprehensions", versions=[(2, 7), (3, 0)])
 
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    user_defs_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
 
   def visit_GeneratorExp(self, node):
     self.__check_unpacking_in_comprehension(node.elt)
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    user_defs_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
 
@@ -2120,23 +2192,9 @@ ast.Call(func=ast.Name)."""
     self.__s.dict_comp = True
     self.__vvprint("dict comprehensions", versions=[(2, 7), (3, 0)])
 
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    user_defs_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
-
-  def visit_comprehension(self, node):
-    if hasattr(node, "is_async") and node.is_async == 1:
-      self.__s.async_comprehension = True
-      self.__vvprint("async comprehensions", versions=[None, (3, 7)])
-
-    seen_await = self.__s.seen_await
-    self.generic_visit(node)
-    if self.__s.seen_await > seen_await:
-      self.__s.await_in_comprehension = True
-      self.__vvprint("await in comprehensions", versions=[None, (3, 7)])
-
-    # Reset to seen awaits before comprehension.
-    self.__s.seen_await = seen_await
 
   # <Comprehensions
 
