@@ -240,3 +240,9 @@ from concurrent.interpreters import ExecutionFailed
     self.assertOnlyIn((3, 14),
                       self.detect("from concurrent.futures.interpreter import "
                                   "BrokenInterpreterPool"))
+
+  def test_InvalidDateDefect_of_email_errors(self):
+    self.assertOnlyIn((3, 10), self.detect("from email.errors import InvalidDateDefect"))
+
+  def test_ShelveError_of_shelve(self):
+    self.assertOnlyIn((3, 15), self.detect("from shelve import ShelveError"))

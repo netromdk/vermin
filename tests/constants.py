@@ -4135,3 +4135,198 @@ something.Final
 
   def test_ZLIBNG_VERSION_of_zlib(self):
     self.assertOnlyIn((3, 14), self.detect("from zlib import ZLIBNG_VERSION"))
+
+  def test_SOFT_KEYWORD_of_token(self):
+    self.assertOnlyIn((3, 10), self.detect("from token import SOFT_KEYWORD"))
+
+  def test_colno_of_traceback_FrameSummary(self):
+    self.assertOnlyIn((3, 11),
+                      self.detect("from traceback import FrameSummary\n"
+                                  "FrameSummary.colno"))
+
+  def test_end_colno_of_traceback_FrameSummary(self):
+    self.assertOnlyIn((3, 11),
+                      self.detect("from traceback import FrameSummary\n"
+                                  "FrameSummary.end_colno"))
+
+  def test_end_lineno_of_traceback_FrameSummary(self):
+    self.assertOnlyIn((3, 11),
+                      self.detect("from traceback import FrameSummary\n"
+                                  "FrameSummary.end_lineno"))
+
+  def test_EXCLAMATION_of_token(self):
+    self.assertOnlyIn((3, 12), self.detect("from token import EXCLAMATION"))
+
+  def test_FSTRING_END_of_token(self):
+    self.assertOnlyIn((3, 12), self.detect("from token import FSTRING_END"))
+
+  def test_FSTRING_MIDDLE_of_token(self):
+    self.assertOnlyIn((3, 12), self.detect("from token import FSTRING_MIDDLE"))
+
+  def test_FSTRING_START_of_token(self):
+    self.assertOnlyIn((3, 12), self.detect("from token import FSTRING_START"))
+
+  def test_LEGACY_TRANSACTION_CONTROL_of_sqlite3(self):
+    self.assertOnlyIn((3, 12), self.detect("from sqlite3 import LEGACY_TRANSACTION_CONTROL"))
+
+  def test_ETHERTYPE_ARP_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import ETHERTYPE_ARP"))
+
+  def test_ETHERTYPE_IP_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import ETHERTYPE_IP"))
+
+  def test_ETHERTYPE_IPV6_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import ETHERTYPE_IPV6"))
+
+  def test_ETHERTYPE_VLAN_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import ETHERTYPE_VLAN"))
+
+  def test_ETH_P_ALL_of_socket(self):
+    self.assertOnlyIn((3, 12), self.detect("from socket import ETH_P_ALL"))
+
+  def test_CLONE_FILES_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_FILES"))
+
+  def test_CLONE_FS_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_FS"))
+
+  def test_CLONE_NEWIPC_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWIPC"))
+
+  def test_CLONE_NEWNET_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWNET"))
+
+  def test_CLONE_NEWNS_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWNS"))
+
+  def test_CLONE_NEWPID_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWPID"))
+
+  def test_CLONE_NEWUSER_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWUSER"))
+
+  def test_CLONE_NEWUTS_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_NEWUTS"))
+
+  def test_CLONE_SIGHAND_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_SIGHAND"))
+
+  def test_CLONE_SYSVSEM_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_SYSVSEM"))
+
+  def test_CLONE_THREAD_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_THREAD"))
+
+  def test_CLONE_VM_of_os(self):
+    self.assertOnlyIn((3, 12), self.detect("from os import CLONE_VM"))
+
+  def test_backend_of_readline(self):
+    self.assertOnlyIn((3, 13), self.detect("from readline import backend"))
+
+  def test_UNNAMED_SECTION_of_configparser(self):
+    self.assertOnlyIn((3, 13), self.detect("from configparser import UNNAMED_SECTION"))
+
+  def test_LOG_FTP_of_syslog(self):
+    self.assertOnlyIn((3, 13), self.detect("from syslog import LOG_FTP"))
+
+  def test_CLONE_NEWCGROUP_of_os(self):
+    self.assertOnlyIn((3, 14), self.detect("from os import CLONE_NEWCGROUP"))
+
+  def test_CLONE_NEWTIME_of_os(self):
+    self.assertOnlyIn((3, 14), self.detect("from os import CLONE_NEWTIME"))
+
+  def test_POSIX_SPAWN_CLOSEFROM_of_os(self):
+    self.assertOnlyIn((3, 14), self.detect("from os import POSIX_SPAWN_CLOSEFROM"))
+
+  def test_IEEE_CONTEXT_MAX_BITS_of_decimal(self):
+    self.assertOnlyIn((3, 14), self.detect("from decimal import IEEE_CONTEXT_MAX_BITS"))
+
+  def test_AT_NO_AUTOMOUNT_of_os(self):
+    self.assertOnlyIn((3, 15), self.detect("from os import AT_NO_AUTOMOUNT"))
+
+  def test_NODEV_of_os(self):
+    self.assertOnlyIn((3, 15), self.detect("from os import NODEV"))
+
+  def test_MS_ASYNC_of_mmap(self):
+    self.assertOnlyIn((3, 15), self.detect("from mmap import MS_ASYNC"))
+
+  def test_MS_INVALIDATE_of_mmap(self):
+    self.assertOnlyIn((3, 15), self.detect("from mmap import MS_INVALIDATE"))
+
+  def test_MS_SYNC_of_mmap(self):
+    self.assertOnlyIn((3, 15), self.detect("from mmap import MS_SYNC"))
+
+  def test_SQLITE_KEYWORDS_of_sqlite3(self):
+    self.assertOnlyIn((3, 15), self.detect("from sqlite3 import SQLITE_KEYWORDS"))
+
+  def test_ASCII85_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import ASCII85_ALPHABET"))
+
+  def test_BASE32HEX_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import BASE32HEX_ALPHABET"))
+
+  def test_BASE32_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import BASE32_ALPHABET"))
+
+  def test_BASE64_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import BASE64_ALPHABET"))
+
+  def test_BASE85_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import BASE85_ALPHABET"))
+
+  def test_BINHEX_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import BINHEX_ALPHABET"))
+
+  def test_CRYPT_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import CRYPT_ALPHABET"))
+
+  def test_URLSAFE_BASE64_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import URLSAFE_BASE64_ALPHABET"))
+
+  def test_UU_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import UU_ALPHABET"))
+
+  def test_Z85_ALPHABET_of_binascii(self):
+    self.assertOnlyIn((3, 15), self.detect("from binascii import Z85_ALPHABET"))
+
+  def test_lazy_modules_of_sys(self):
+    self.assertOnlyIn((3, 15), self.detect("from sys import lazy_modules"))
+
+  def test_standalone_month_abbr_of_calendar(self):
+    self.assertOnlyIn((3, 15), self.detect("from calendar import standalone_month_abbr"))
+
+  def test_standalone_month_name_of_calendar(self):
+    self.assertOnlyIn((3, 15), self.detect("from calendar import standalone_month_name"))
+
+  def test_WAVE_FORMAT_IEEE_FLOAT_of_wave(self):
+    self.assertOnlyIn((3, 15), self.detect("from wave import WAVE_FORMAT_IEEE_FLOAT"))
+
+  def test_STATX_ATTR_APPEND_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_APPEND"))
+
+  def test_STATX_ATTR_AUTOMOUNT_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_AUTOMOUNT"))
+
+  def test_STATX_ATTR_COMPRESSED_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_COMPRESSED"))
+
+  def test_STATX_ATTR_DAX_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_DAX"))
+
+  def test_STATX_ATTR_ENCRYPTED_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_ENCRYPTED"))
+
+  def test_STATX_ATTR_IMMUTABLE_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_IMMUTABLE"))
+
+  def test_STATX_ATTR_MOUNT_ROOT_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_MOUNT_ROOT"))
+
+  def test_STATX_ATTR_NODUMP_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_NODUMP"))
+
+  def test_STATX_ATTR_VERITY_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_VERITY"))
+
+  def test_STATX_ATTR_WRITE_ATOMIC_of_stat(self):
+    self.assertOnlyIn((3, 15), self.detect("from stat import STATX_ATTR_WRITE_ATOMIC"))
