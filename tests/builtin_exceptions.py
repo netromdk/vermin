@@ -121,3 +121,6 @@ class VerminBuiltinExceptionsMemberTests(VerminTest):
 
   def test_TimeoutError(self):
     self.assertOnlyIn((3, 3), self.detect("TimeoutError()"))
+
+  def test_ImportCycleError(self):
+    self.assertOnlyIn((3, 15), self.detect("ImportCycleError()"))

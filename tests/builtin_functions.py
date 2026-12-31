@@ -454,3 +454,18 @@ class VerminBuiltinFunctionsMemberTests(VerminTest):
 
   def test_zip(self):
     self.assertOnlyIn(((2, 0), (3, 0)), self.detect("zip()"))
+
+  def test_resize_of_bytearray(self):
+    self.assertOnlyIn((3, 14), self.detect("bytearray().resize(1)"))
+
+  def test_from_number_of_complex(self):
+    self.assertOnlyIn((3, 14), self.detect("complex.from_number(1)"))
+
+  def test_from_number_of_float(self):
+    self.assertOnlyIn((3, 14), self.detect("float.from_number(1)"))
+
+  def test_count_of_memoryview(self):
+    self.assertOnlyIn((3, 14), self.detect("memoryview(b'').count(1)"))
+
+  def test_index_of_memoryview(self):
+    self.assertOnlyIn((3, 14), self.detect("memoryview(b'').index(1)"))

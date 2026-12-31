@@ -5355,3 +5355,98 @@ from test.support import check_disallow_instantiation
 
   def test_clear_tool_id_of_sys_monitoring(self):
     self.assertOnlyIn((3, 14), self.detect("import sys.monitoring\nsys.monitoring.clear_tool_id()"))
+
+  def test_cfmakecbreak_of_tty(self):
+    self.assertOnlyIn((3, 12), self.detect("from tty import cfmakecbreak"))
+
+  def test_cfmakeraw_of_tty(self):
+    self.assertOnlyIn((3, 12), self.detect("from tty import cfmakeraw"))
+
+  def test_ios_ver_of_platform(self):
+    self.assertOnlyIn((3, 13), self.detect("from platform import ios_ver"))
+
+  def test_after_info_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.after_info()"))
+
+  def test_busy_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy()"))
+
+  def test_busy_cget_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_cget()"))
+
+  def test_busy_config_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_config()"))
+
+  def test_busy_configure_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_configure()"))
+
+  def test_busy_current_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_current()"))
+
+  def test_busy_forget_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_forget()"))
+
+  def test_busy_hold_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_hold()"))
+
+  def test_busy_status_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.busy_status()"))
+
+  def test_tk_busy_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy()"))
+
+  def test_tk_busy_cget_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_cget()"))
+
+  def test_tk_busy_config_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_config()"))
+
+  def test_tk_busy_configure_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_configure()"))
+
+  def test_tk_busy_current_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_current()"))
+
+  def test_tk_busy_forget_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_forget()"))
+
+  def test_tk_busy_hold_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_hold()"))
+
+  def test_tk_busy_status_of_tkinter_Misc(self):
+    self.assertOnlyIn((3, 13), self.detect("from tkinter import Misc\nMisc.tk_busy_status()"))
+
+  def test_set_of_multiprocessing_managers_SyncManager(self):
+    self.assertOnlyIn((3, 14),
+                      self.detect("from multiprocessing.managers import SyncManager\n"
+                                  "SyncManager.set()"))
+
+  def test_format_call_graph_of_asyncio(self):
+    self.assertOnlyIn((3, 14), self.detect("from asyncio import format_call_graph"))
+
+  def test_future_add_to_awaited_by_of_asyncio(self):
+    self.assertOnlyIn((3, 14), self.detect("from asyncio import future_add_to_awaited_by"))
+
+  def test_future_discard_from_awaited_by_of_asyncio(self):
+    self.assertOnlyIn((3, 14), self.detect("from asyncio import future_discard_from_awaited_by"))
+
+  def test_discover_of_importlib_abc_MetaPathFinder(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("from importlib.abc import MetaPathFinder\n"
+                                  "MetaPathFinder.discover()"))
+
+  def test_discover_of_importlib_abc_PathEntryFinder(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("from importlib.abc import PathEntryFinder\n"
+                                  "PathEntryFinder.discover()"))
+
+  def test_report_skip_of_doctest_DocTestRunner(self):
+    self.assertOnlyIn((3, 15),
+                      self.detect("from doctest import DocTestRunner\n"
+                                  "DocTestRunner.report_skip()"))
+
+  def test_get_lazy_imports_filter_of_sys(self):
+    self.assertOnlyIn((3, 15), self.detect("from sys import get_lazy_imports_filter"))
+
+  def test_get_pre_input_hook_of_readline(self):
+    self.assertOnlyIn((3, 15), self.detect("from readline import get_pre_input_hook"))

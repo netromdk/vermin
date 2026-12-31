@@ -822,3 +822,27 @@ from concurrent.futures import InterpreterPoolExecutor
 
   def test_CField_of_ctypes(self):
     self.assertOnlyIn((3, 14), self.detect("from ctypes import CField"))
+
+  def test_PackageMetadata_of_importlib_metadata(self):
+    self.assertOnlyIn((3, 10), self.detect("from importlib.metadata import PackageMetadata"))
+
+  def test_Timeout_of_asyncio(self):
+    self.assertOnlyIn((3, 11), self.detect("from asyncio import Timeout"))
+
+  def test_ForkingUnixDatagramServer_of_socketserver(self):
+    self.assertOnlyIn((3, 12), self.detect("from socketserver import ForkingUnixDatagramServer"))
+
+  def test_ForkingUnixStreamServer_of_socketserver(self):
+    self.assertOnlyIn((3, 12), self.detect("from socketserver import ForkingUnixStreamServer"))
+
+  def test_Anchor_of_importlib_resources(self):
+    self.assertOnlyIn((3, 12), self.detect("from importlib.resources import Anchor"))
+
+  def test_FrameCallGraphEntry_of_asyncio(self):
+    self.assertOnlyIn((3, 14), self.detect("from asyncio import FrameCallGraphEntry"))
+
+  def test_FutureCallGraph_of_asyncio(self):
+    self.assertOnlyIn((3, 14), self.detect("from asyncio import FutureCallGraph"))
+
+  def test_NamespacePath_of_importlib_machinery(self):
+    self.assertOnlyIn((3, 15), self.detect("from importlib.machinery import NamespacePath"))
