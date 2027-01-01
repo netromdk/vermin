@@ -2835,3 +2835,88 @@ except ExcA:
     self.assertEqual(expected, visitor.except_multi_without_parens(), msg=source)
     if expected:
       self.assertOnlyIn((3, 14), visitor.minimum_versions(), msg=source)
+
+  def test_name_type_cleared_on_rebind(self):
+    # The name `a` no longer is a `str`, so `removeprefix()` must not require 3.9.
+    for src in (
+        "a = b + c",
+        "a = b",
+        "a, b = foo()",
+        "[a, *b] = foo()",
+        "for a in foo():\n  pass",
+        "for a, b in foo():\n  pass",
+        "with foo() as a:\n  pass",
+        "with foo() as (a, b):\n  pass",
+        "import a",
+        "import foo as a",
+        "from foo import a",
+        "from foo import b as a",
+    ):
+      self.assertNotIn("str.removeprefix",
+                       self.visit("a = 'x'\n" + src + "\na.removeprefix('y')").members(), msg=src)
+
+    for src in (
+        "for a in foo():\n  a.removeprefix('y')",
+        "with foo() as a:\n  a.removeprefix('y')",
+        "try:\n  pass\nexcept Exception as a:\n  a.removeprefix('y')",
+        "[a.removeprefix('y') for a in foo()]",
+        "{a.removeprefix('y') for a in foo()}",
+        "{a.removeprefix('y'): 1 for a in foo()}",
+        "list(a.removeprefix('y') for a, b in foo())",
+        "lambda a: a.removeprefix('y')",
+        "def f(a):\n  a.removeprefix('y')",
+        "def f(*a, **b):\n  a.removeprefix('y')",
+    ):
+      self.assertNotIn("str.removeprefix", self.visit("a = 'x'\n" + src).members(), msg=src)
+
+  @VerminTest.skipUnlessVersion(3, 8)
+  def test_name_type_cleared_on_named_expression(self):
+    self.assertNotIn("str.removeprefix", self.visit("""a = 'x'
+if (a := foo()):
+  a.removeprefix('y')""").members())
+
+  def test_name_type_kept(self):
+    for src in (
+        # The value is evaluated before the name is rebound.
+        "a = b + a.removeprefix('y')",
+        "for a in a.removeprefix('y'):\n  pass",
+        "with foo(a.removeprefix('y')) as a:\n  pass",
+        "[a for a in a.removeprefix('y')]",
+        "def f(a=a.removeprefix('y')):\n  pass",
+
+        # Derived from itself.
+        "a = a + b\na.removeprefix('y')",
+        "a += b\na.removeprefix('y')",
+
+        # Names of inner scopes don't rebind the outer one.
+        "def f(a):\n  a = 1\na.removeprefix('y')",
+        "[a for a in foo()]\na.removeprefix('y')",
+        "lambda a: a\na.removeprefix('y')",
+
+        # Attributes and subscripts aren't names.
+        "b.a = foo()\na.removeprefix('y')",
+        "b[a] = foo()\na.removeprefix('y')",
+    ):
+      self.assertIn("str.removeprefix", self.visit("a = 'x'\n" + src).members(), msg=src)
+
+  def test_name_type_of_function_scope(self):
+    # `a` of one function has nothing to do with `a` of another.
+    self.assertNotIn("str.removeprefix", self.visit("""def f():
+  a = 'x'
+def g():
+  a.removeprefix('y')""").members())
+
+  def test_name_type_of_annotated_parameter(self):
+    self.assertIn("str.removeprefix",
+                  self.visit("def f(a: str):\n  a.removeprefix('y')").members())
+    self.assertIn("str.removeprefix",
+                  self.visit("a = 1\ndef f(*, a: str):\n  a.removeprefix('y')").members())
+    self.assertNotIn("str.removeprefix",
+                     self.visit("a = 'x'\ndef f(a: int):\n  a.removeprefix('y')").members())
+
+    # `a` is a tuple of strings and `b` a dictionary with string values.
+    members = self.visit("""def f(*a: str, **b: str):
+  a.removeprefix('y')
+  b.casefold()""").members()
+    self.assertNotIn("str.removeprefix", members)
+    self.assertNotIn("str.casefold", members)
