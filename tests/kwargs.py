@@ -5140,3 +5140,12 @@ class Movie(Base, TypedDict, closed=True):
 """)
     self.assertEqual([("typing.TypedDict", "closed")], visitor.kwargs())
     self.assertOnlyIn((3, 15), visitor.minimum_versions())
+
+  def test_kwargs_of_nested_calls(self):
+    # `strict` is used with `zip()` (3.10) and not with `map()` (3.14).
+    self.assertOnlyIn((3, 10), self.detect("list(map(tuple, zip([1], [2], strict=True)))"))
+
+    # `capture_output` is used with `subprocess.run()` even though an argument is a call, too.
+    self.assertOnlyIn((3, 7),
+                      self.detect("import subprocess\n"
+                                  "subprocess.run(cmds['ls'](), capture_output=True)"))

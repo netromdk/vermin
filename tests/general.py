@@ -212,6 +212,25 @@ c = 3
     visitor = self.visit("ZipFile().writestr(compress_type=None)")
     self.assertOnlyIn([("ZipFile.writestr", "compress_type")], visitor.kwargs())
 
+  def test_member_kwargs_nested_calls(self):
+    # Keywords belong to the innermost call only.
+    visitor = self.visit("max(lookup(default=None), 1)")
+    self.assertEqual([("lookup", "default")], visitor.kwargs())
+    visitor = self.visit("a(b=c(d=e(f=None)))")
+    self.assertEqualItems([("a", "b"), ("c", "d"), ("e", "f")], visitor.kwargs())
+    visitor = self.visit("a(b=None).c(d=None)")
+    self.assertEqualItems([("a", "b"), ("a.c", "d")], visitor.kwargs())
+
+    # Calls without a name don't pass their keywords on to the enclosing call.
+    for func in ("f()", "f[0]", "(lambda **kw: kw)"):
+      visitor = self.visit("max({0}(default=None), 1)".format(func))
+      self.assertEqual([], visitor.kwargs(), msg=func)
+
+    # And they don't make the enclosing call lose its own keywords.
+    for func in ("f()", "f[0]", "(lambda: [])"):
+      visitor = self.visit("max({0}(), default=None)".format(func))
+      self.assertEqual([("max", "default")], visitor.kwargs(), msg=func)
+
   def test_probably_python_file(self):
     tmp_fld = mkdtemp()
 

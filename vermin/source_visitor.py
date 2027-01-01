@@ -1429,6 +1429,10 @@ class SourceVisitor(ast.NodeVisitor):
               if isinstance(arg, ast.Str) and hasattr(arg, "s"):
                 # "array.array" = 5 + 1 + 5 + 1 = 12
                 self.__add_array_typecode(arg.s, node.lineno, node.col_offset + 12)
+      elif not hasattr(func, "id"):
+        # Calls without a name, like `f()()` or `d["f"]()`, must also have an entry on the stack.
+        # Otherwise, the name of the enclosing call is popped in the end.
+        self.__push_function_name(None)
 
     self.__check_generalized_unpacking(node)
     self.generic_visit(node)
@@ -1475,7 +1479,10 @@ class SourceVisitor(ast.NodeVisitor):
 
   def visit_keyword(self, node):
     excluded = False
-    for func_name in self.__s.function_name_stack:
+
+    # A keyword belongs to the innermost call only, not to the calls enclosing it.
+    func_name = self.__s.function_name_stack[-1] if len(self.__s.function_name_stack) > 0 else None
+    if func_name is not None:
       # kwarg related.
       exp_name = func_name.split(".")
 
