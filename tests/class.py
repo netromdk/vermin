@@ -819,3 +819,15 @@ from concurrent.futures import InterpreterPoolExecutor
 
   def test_CField_of_ctypes(self):
     self.assertOnlyIn((3, 14), self.detect("from ctypes import CField"))
+
+  def test_ArgumentGroup_of_argparse(self):
+    self.assertOnlyIn((3, 16), self.detect("from argparse import ArgumentGroup"))
+
+  def test_MutuallyExclusiveGroup_of_argparse(self):
+    self.assertOnlyIn((3, 16), self.detect("from argparse import MutuallyExclusiveGroup"))
+
+  def test_Proxy_of_copyreg(self):
+    self.assertOnlyIn((3, 16), self.detect("from copyreg import Proxy"))
+
+  def test_CFieldInfo_of_ctypes_util(self):
+    self.assertOnlyIn((3, 16), self.detect("from ctypes.util import CFieldInfo"))

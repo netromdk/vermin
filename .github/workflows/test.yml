@@ -18,11 +18,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # Start Linux jobs last since they are fastest to start and complete, and start 3.15 first,
+        # Start Linux jobs last since they are fastest to start and complete, and start 3.16 first,
         # since it pairs with the macOS and Windows jobs. Linux uses ubuntu-latest for 3.10+,
         # ubuntu-24.04 for 3.8 and 3.9, and ubuntu-22.04 for 3.7 because those versions have no
         # Ubuntu 26.04 builds.
-        python-version: ['3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7]
+        python-version: ['3.16.0-alpha.3', '3.15', '3.14', '3.13', '3.12', '3.11', '3.10', 3.9, 3.8, 3.7]
         os: [windows-latest, macos-latest, ubuntu-latest]
 
         # Choose test script depending on OS.
@@ -44,7 +44,7 @@ jobs:
             test_script_name: ./misc/actions/test.ps1
 
         exclude:
-          # Only test on macOS and Windows with Python 3.15.
+          # Only test on macOS and Windows with Python 3.16.
           - os: macos-latest
             python-version: 3.7
           - os: macos-latest
@@ -61,6 +61,8 @@ jobs:
             python-version: '3.13'
           - os: macos-latest
             python-version: '3.14'
+          - os: macos-latest
+            python-version: '3.15'
 
           - os: windows-latest
             python-version: 3.7
@@ -78,6 +80,8 @@ jobs:
             python-version: '3.13'
           - os: windows-latest
             python-version: '3.14'
+          - os: windows-latest
+            python-version: '3.15'
 
           # 3.5 and 3.6 are handled by the legacy Docker job. 3.7 uses ubuntu-22.04, and 3.8 and 3.9
           # use ubuntu-24.04, so exclude them from ubuntu-latest.
@@ -219,21 +223,21 @@ jobs:
 
   # Run the test suite with a single CPU to ensure tests do not fail.
   single-cpu:
-    name: single-cpu test (3.15, ubuntu-latest)
+    name: single-cpu test (3.16.0-alpha.3, ubuntu-latest)
     runs-on: ubuntu-latest
     env:
       PYTHON_CPU_COUNT: '1'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - name: Set up Python 3.15
+    - name: Set up Python 3.16.0-alpha.3
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
-        python-version: '3.15'
+        python-version: '3.16.0-alpha.3'
     - name: Test and coverage with a single CPU
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
-        COVERALLS_FLAG_NAME: single-cpu-3.15
+        COVERALLS_FLAG_NAME: single-cpu-3.16.0-alpha.3
         COVERALLS_PARALLEL: true
       run: ./misc/actions/test.sh
 

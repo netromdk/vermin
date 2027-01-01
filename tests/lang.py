@@ -2835,3 +2835,28 @@ except ExcA:
     self.assertEqual(expected, visitor.except_multi_without_parens(), msg=source)
     if expected:
       self.assertOnlyIn((3, 14), visitor.minimum_versions(), msg=source)
+
+  @VerminTest.parameterized_args([
+    ("a = b ?? c", [None, (3, 16)]),
+    ("a = b ?? c ?? d", [None, (3, 16)]),
+    ("x = (a ?? b)", [None, (3, 16)]),
+    ("f(a ?? b)", [None, (3, 16)]),
+    ("d[k] ?? 0", [None, (3, 16)]),
+    ("a -- # ??", [(0, 0), (0, 0)]),
+    ("def # ??", [(0, 0), (0, 0)]),
+  ])
+  def test_none_coalesce_operator(self, source, expected):
+    self.assertEqual(expected, self.detect(source), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 16)
+  @VerminTest.parameterized_args([
+    ("a = b ?? c",),
+    ("a = b ?? c ?? d",),
+    ("x = (a ?? b)",),
+    ("f(a ?? b)",),
+    ("d[k] ?? 0",),
+  ])
+  def test_none_coalesce_operator_visitor_flag(self, source):
+    visitor = self.visit(source)
+    self.assertTrue(visitor.none_coalesce_operator(), msg=source)
+    self.assertOnlyIn((3, 16), visitor.minimum_versions())

@@ -13,8 +13,8 @@ from .rules import STRFTIME_REQS, BYTES_REQS, ARRAY_TYPECODE_REQS, CODECS_ERROR_
   DECORATOR_USER_FUNCTIONS
 from .utility import dotted_name, reverse_range, combine_versions, compare_requirements
 
-STRFTIME_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.\d#\s\+])*(\w)")
-BYTES_DIRECTIVE_REGEX = STRFTIME_DIRECTIVE_REGEX
+STRFTIME_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.#\s\+]|\d(?!f))*([1-6]f|\w)")
+BYTES_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.\d#\s\+])*(\w)")
 STR_27_FORMAT_REGEX = re.compile(r"(?<!{){}(?!})")
 WITH_PAREN_REGEX = re.compile(r"with[\s\\]*\(")
 
@@ -309,6 +309,9 @@ class SourceVisitor(ast.NodeVisitor):
 
   def except_multi_without_parens(self):
     return self.__s.except_multi_without_parens
+
+  def none_coalesce_operator(self):
+    return self.__s.none_coalesce_operator
 
   def __get_source_line(self, line, col=0):
     if self.__s.source is None:
@@ -611,6 +614,9 @@ class SourceVisitor(ast.NodeVisitor):
       mins = self.__add_versions_entity(
         mins, (None, (3, 14)), "`except` or `except*` with multiple types without parentheses"
       )
+
+    if self.none_coalesce_operator():
+      mins = self.__add_versions_entity(mins, (None, (3, 16)), "None-coalescing operator `??`")
 
     for directive in self.strftime_directives():
       if directive in STRFTIME_REQS:
@@ -2533,8 +2539,16 @@ ast.Call(func=ast.Name)."""
     self.__handle_Try(node)  # pragma: no cover
 
   def visit_BoolOp(self, node):
-    if not self.__is_no_line(node.lineno):
-      self.generic_visit(node)
+    if self.__is_no_line(node.lineno):
+      return
+
+    # Example:
+    # Expr(value=BoolOp(op=Coalesce(), values=[Name(id='a'), Name(id='b')]))
+    if sys.version_info >= (3, 16) and isinstance(node.op, ast.Coalesce):
+      self.__s.none_coalesce_operator = True
+      self.__vvprint("None-coalescing operator `??`", versions=[None, (3, 16)])
+
+    self.generic_visit(node)
 
   def visit_Ellipsis(self, node):
     # Force identity testing instead of equality testing.
