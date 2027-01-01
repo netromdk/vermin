@@ -68,9 +68,15 @@ class SourceState:
     self.coroutines = False
     self.async_generator = False
     self.async_comprehension = False
+    self.async_generator_expression = False
+    self.nested_async_comprehension = False
     self.async_for = False
-    self.seen_await = 0
     self.await_in_comprehension = False
+
+    # Whether the innermost function is `async def`, and the comprehensions already checked for
+    # `async for` and `await`.
+    self.in_async_function = False
+    self.async_checked_comprehensions = set()
     self.named_exprs = False
     self.kw_only_args = False
     self.pos_only_args = False
