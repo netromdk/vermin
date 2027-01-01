@@ -30,6 +30,9 @@ class Parser:
     if isinstance(src, bytes):
       src = src.decode(errors="ignore")
 
+    if "novermin" not in src and "novm" not in src:
+      return novermin
+
     try:
       tokens = generate_tokens(io.StringIO(src).readline)
     except Exception:  # pragma: no cover
