@@ -761,8 +761,8 @@ class SourceVisitor(ast.NodeVisitor):
       self.__s.modules.append(module)
       self.__add_line_col(module, line, col)
 
-  def __add_member(self, member, line=None, col=None):
-    """Add member if fully-qualified name is known."""
+  def __add_member(self, member, line=None, col=None, qualified=False):
+    """Add member if fully-qualified name is known. A `qualified` member starts with its module."""
     if member in self.__s.user_defs:
       self.__vvvvprint("Ignoring member '{0}' because it's user-defined!".format(member))
       return
@@ -771,9 +771,22 @@ class SourceVisitor(ast.NodeVisitor):
       self.__vvprint("Excluding member: {0}".format(member))
       return
 
+    if not qualified and self.__is_imported_elsewhere(member):
+      self.__vvvvprint("Ignoring member '{0}' because it's imported from another module!".
+                       format(member))
+      return
+
     if member in self.__s.mod_mem_reqs_rules:
       self.__s.members.append(member)
       self.__add_line_col(member, line, col)
+
+  def __is_imported_elsewhere(self, member):
+    """Whether the first name of `member` was bound by `from X import name`, which means that it is
+    neither the builtin nor the module of that name. `from datetime import datetime` is an exception
+    because `datetime.datetime` is a fully-qualified name, too."""
+    name = member.split(".")[0]
+    module = self.__s.import_mem_mod.get(name)
+    return module is not None and module.split(".")[0] not in (name, "builtins", "__builtin__")
 
   def __add_kwargs(self, function, keyword, line=None, col=None):
     if function in self.__s.user_defs:  # pragma: no cover
@@ -1224,12 +1237,13 @@ class SourceVisitor(ast.NodeVisitor):
         self.__add_user_def(name.asname)
 
   def visit_ImportFrom(self, node):
-    if node.module is None:
-      return  # pragma: no cover
-
     # Ignore modules that aren't top-level, such as `.typing` and `..typing` that are relative and
-    # might be files in local packages.
+    # might be files in local packages. The imported names still hide builtins and modules unless
+    # they are a fallback, like when `from typing import X` fails.
     if hasattr(node, "level") and node.level > 0:
+      for name in node.names:
+        if name.asname is None:
+          self.__s.import_mem_mod.setdefault(name.name, "." * node.level + (node.module or ""))
       return
 
     if self.__is_no_line(node.lineno):
@@ -1256,7 +1270,7 @@ class SourceVisitor(ast.NodeVisitor):
         line = node.lineno
         col = node.col_offset + from_col
         self.__add_module(comb_name, line, col)
-        self.__add_member(comb_name, line, col)
+        self.__add_member(comb_name, line, col, qualified=True)
         self.__add_member(name.name, line, col)
         bound_name = name.asname if name.asname is not None else name.name
         self.__remove_function_return(bound_name)

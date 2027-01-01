@@ -2163,6 +2163,35 @@ from sys import exit as file
 file()
 """))
 
+  def test_names_imported_from_other_modules(self):
+    # The names aren't the builtins or standard modules when imported from somewhere else.
+    for source in ("from .compat import breakpoint\nbreakpoint()",
+                   "from compat import breakpoint\nbreakpoint()",
+                   "from . import typing\ntyping.Self",
+                   "from .. import typing\ntyping.Self",
+                   "from compat import typing\ntyping.Self",
+                   "from .errors import ExceptionGroup\nraise ExceptionGroup('', [])",
+                   "from exceptiongroup import ExceptionGroup\nraise ExceptionGroup('', [])",
+                   "from .compat import zip\nzip(a, b, strict=c)",
+                   "from compat import zip\nzip(a, b, strict=c)"):
+      self.assertEqual([(0, 0), (0, 0)], self.detect(source), source)
+
+  def test_names_imported_from_standard_modules(self):
+    for (version, source) in (
+      ((3, 7), "from builtins import breakpoint\nbreakpoint()"),
+      ((3, 11), "from typing import Self"),
+      ((3, 11), "from asyncio import TaskGroup\nTaskGroup()"),
+      ((3, 12), "from pathlib import Path\nPath().walk()"),
+      ((3, 7), "from datetime import datetime\ndatetime.fromisoformat('')"),
+      ((3, 11), "try:\n  from builtins import ExceptionGroup\n"
+                "except ImportError:\n  from exceptiongroup import ExceptionGroup"),
+      ((3, 10), "try:\n  from dataclasses import dataclass\n"
+                "except ImportError:\n  from .compat import dataclass\n"
+                "@dataclass(slots=True)\nclass A: pass"),
+      # Binding another name doesn't hide the builtin.
+      ((3, 7), "from .compat import breakpoint as bp\nbreakpoint()")):
+      self.assertOnlyIn(version, self.detect(source), source)
+
   @VerminTest.skipUnlessVersion(3, 8)
   def test_named_expr_assign_target_ignore_user_def(self):
     # named expressions requires !2, 3.8
