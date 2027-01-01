@@ -2710,6 +2710,32 @@ class Foo:
     visitor = self.visit("def foo[T]():  # novermin\n  pass")
     self.assertFalse(visitor.generic_function())
 
+  @VerminTest.skipUnlessVersion(3, 13)
+  def test_type_param_defaults(self):
+    for code in ("def foo[T = int](x: T) -> T:\n  return x",
+                 "async def foo[T: int = bool]():\n  pass",
+                 "def foo[T, *Ts = *tuple[int]]():\n  pass",
+                 "def foo[**P = [int, str]]():\n  pass",
+                 "class Foo[T = int]:\n  pass",
+                 "class Foo[**P = ...]:\n  pass",
+                 "class A:\n  def foo[T = int](self):\n    pass",
+                 "def outer():\n  class Inner[*Ts = *tuple[()]]:\n    pass",
+                 "type Alias[T = int] = list[T]",
+                 "class A:\n  type Alias[**P = [int]] = list[P]"):
+      visitor = self.visit(code)
+      self.assertTrue(visitor.type_param_defaults(), msg=code)
+      self.assertOnlyIn((3, 13), visitor.minimum_versions(), msg=code)
+
+    for code in ("def foo[T, *Ts, **P]():\n  pass",
+                 "class Foo[T: int]:\n  pass",
+                 "type Alias[T] = list[T]",
+                 "def foo(x=int):\n  pass",
+                 "def foo[T = int]():  # novermin\n  pass",
+                 "class Foo[T = int]:  # novermin\n  pass",
+                 "type Alias[T = int] = list[T]  # novermin"):
+      visitor = self.visit(code)
+      self.assertFalse(visitor.type_param_defaults(), msg=code)
+
   @VerminTest.skipUnlessVersion(3, 10)
   def test_unary_plus_match_pattern(self):
     self.assertEqual([None, (3, 15)], self.detect("""
