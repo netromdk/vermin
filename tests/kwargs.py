@@ -4552,6 +4552,11 @@ get_server_certificate(timeout=None)
   def test_mod_of_pow(self):
     self.assertOnlyIn((3, 8), self.detect("pow(mod=None)"))
 
+  def test_strict_of_map(self):
+    self.assertOnlyIn((3, 14), self.detect("map(pow, bases, exponents, strict=True)"))
+    self.assertOnlyIn((3, 14), self.detect("map(str, values, strict=False)"))
+    self.assertNotIn((3, 14), self.detect("map(pow, bases, exponents)"))
+
   def test_strict_of_zip(self):
     self.assertOnlyIn((3, 10), self.detect("zip(strict=True)"))
 

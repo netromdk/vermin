@@ -3895,6 +3895,7 @@ def KWARGS_REQS(config):
     ("logging.warning", "stack_info"): (None, (3, 2)),
     ("logging.warning", "stacklevel"): (None, (3, 8)),
     ("lzma.LZMADecompressor.decompress", "max_length"): (None, (3, 5)),
+    ("map", "strict"): (None, (3, 14)),
     ("marshal.dump", "allow_code"): (None, (3, 13)),
     ("marshal.dumps", "allow_code"): (None, (3, 13)),
     ("marshal.load", "allow_code"): (None, (3, 13)),
