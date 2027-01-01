@@ -238,7 +238,7 @@ c = 3
 
   def test_detect_paths(self):
     paths = detect_paths([abspath("vermin")], config=self.config)
-    self.assertEqual(22, len(paths))
+    self.assertEqual(23, len(paths))
 
   def test_detect_hidden_paths(self):
     tmp_fld = mkdtemp()

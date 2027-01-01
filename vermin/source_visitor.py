@@ -6,6 +6,7 @@ import sys
 import tokenize
 
 from .source_state import SourceState
+from .caught_exception import CaughtExceptionVisitor, UserClasses
 from .fstring_detector import FStringDetector
 from .rules import STRFTIME_REQS, BYTES_REQS, ARRAY_TYPECODE_REQS, CODECS_ERROR_HANDLERS, \
   CODECS_ERRORS_INDICES, CODECS_ENCODINGS, CODECS_ENCODINGS_INDICES, \
@@ -1174,6 +1175,7 @@ class SourceVisitor(ast.NodeVisitor):
 
   # Entry point of source visitor.
   def tour(self, node):
+    self.__s.tree = node
     self.visit(node)
     self.__after_visit_all()
 
@@ -1442,6 +1444,9 @@ class SourceVisitor(ast.NodeVisitor):
     ret_type = self.__resolve_call_return_type(node.value)
     if ret_type is not None:
       self.__add_member(dotted_name([ret_type, node.attr]), line)
+
+    if node in self.__s.caught_exception_members:
+      self.__add_member(dotted_name(["BaseException", node.attr]), line)
 
     if len(full_name) > 0:
       dotted = dotted_name(full_name)
@@ -2124,6 +2129,18 @@ ast.Call(func=ast.Name)."""
 
     self.generic_visit(node)
 
+  def __find_caught_exception_members(self, handler):
+    """Any caught exception derives from `BaseException` so attributes used on it are members of
+    that, like `ex.add_note()`, unless it's caught as, or checked anywhere in the handler to be, a
+    user-defined class that has them."""
+    visitor = CaughtExceptionVisitor(handler)
+    for attr in visitor.attributes:
+      if dotted_name(["BaseException", attr.attr]) in self.__s.mod_mem_reqs_rules:
+        if self.__s.user_classes is None:
+          self.__s.user_classes = UserClasses(self.__s.tree)
+        if not any(self.__s.user_classes.has_member(t, attr.attr) for t in visitor.types):
+          self.__s.caught_exception_members.add(attr)
+
   def visit_ExceptHandler(self, node):
     if self.__is_no_line(node.lineno):
       return
@@ -2139,6 +2156,7 @@ ast.Call(func=ast.Name)."""
     if hasattr(node, "name") and node.name is not None:
       self.__add_user_def_node(node.name)
       self.__clear_function_returns_for_target(node.name)
+      self.__find_caught_exception_members(node)
 
     # Names used within `except ..:` should be detected as members being used.
     if node.type is not None:
