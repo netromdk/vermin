@@ -2316,6 +2316,10 @@ ast.Call(func=ast.Name)."""
           self.__vvprint("multiple context expressions in a `with` statement with parentheses",
                          line=node.lineno, versions=[None, (3, 9)])
     elif hasattr(node, "optional_vars") and node.optional_vars is not None:  # pragma: no cover
+      # Visit the expression before clearing because it can use the former type of the target.
+      self.__s.line = node.lineno
+      self.visit(node.context_expr)
+      self.__clear_name_res_for_target(node.optional_vars)
       self.__clear_function_returns_for_target(node.optional_vars)
       for n in assign_target_walk(node.optional_vars):
         self.__add_user_def_node(n)
