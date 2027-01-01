@@ -918,6 +918,15 @@ class SourceVisitor(ast.NodeVisitor):
       if isinstance(n, ast.Name):
         self.__remove_function_return(n.id)
 
+  def __clear_name_res_for_target(self, target):
+    """Forget the types of names that are bound to something of unknown type."""
+    if isinstance(target, str):
+      self.__s.name_res.pop(target, None)
+      return
+    for n in assign_target_walk(target):
+      if isinstance(n, ast.Name):
+        self.__s.name_res.pop(n.id, None)
+
   def __resolve_annotation_type(self, node):
     """Resolve a type annotation node to a builtin type name, or None if it cannot be resolved.
 
@@ -1051,8 +1060,9 @@ class SourceVisitor(ast.NodeVisitor):
     return None
 
   def __add_name_res_assign_node(self, node):
+    """Returns the targets that were not associated with the name of a value."""
     if not hasattr(node, "value"):
-      return  # pragma: no cover
+      return []  # pragma: no cover
 
     value_name = None
     type_name = None
@@ -1117,14 +1127,15 @@ class SourceVisitor(ast.NodeVisitor):
       elif hasattr(ast, "Bytes") and isinstance(node.value, ast.Bytes):
         value_name = "bytes"
 
-    if value_name is None and type_name is None:
-      return
-
     targets = []
     if hasattr(node, "targets"):
       targets = node.targets
     elif hasattr(node, "target"):
       targets.append(node.target)
+
+    if value_name is None and type_name is None:
+      return targets
+
     for target in targets:
       if isinstance(target, ast.Name):
         target_name = target.id
@@ -1137,6 +1148,7 @@ class SourceVisitor(ast.NodeVisitor):
         self.__add_name_res(target_name, value_name)
       elif type_name is not None:
         self.__add_name_res_type(target_name, type_name)
+    return [t for t in targets if value_name is None or not isinstance(t, ast.Name)]
 
   def __add_line_col(self, entity, line, col=None):
     if line is not None:
@@ -1219,6 +1231,7 @@ class SourceVisitor(ast.NodeVisitor):
       self.__add_member(name.name, line, col)
       bound_name = name.asname if name.asname is not None else name.name.split(".")[0]
       self.__remove_function_return(bound_name)
+      self.__clear_name_res_for_target(bound_name)
       if hasattr(name, "asname") and name.asname is not None:
         self.__s.module_as_name[name.asname] = name.name
         self.__add_user_def(name.asname)
@@ -1260,6 +1273,7 @@ class SourceVisitor(ast.NodeVisitor):
         self.__add_member(name.name, line, col)
         bound_name = name.asname if name.asname is not None else name.name
         self.__remove_function_return(bound_name)
+        self.__clear_name_res_for_target(bound_name)
       if hasattr(name, "asname") and name.asname is not None:
         self.__s.module_as_name[name.asname] = node.module + "." + name.name
         self.__add_user_def(name.asname)
@@ -1719,8 +1733,17 @@ ast.Call(func=ast.Name)."""
       self.__clear_function_returns_for_target(target)
       for n in assign_target_walk(target):
         self.__add_user_def_node(n)
-    self.__add_name_res_assign_node(node)
+    unresolved = self.__add_name_res_assign_node(node)
     self.generic_visit(node)
+
+    # Clear after visiting because the value can use the former type, like `a = b + a.strip()`.
+    # Names that are used in their own new value, like `a = a + b`, keep their type as in `a += b`.
+    used = set()
+    if isinstance(node.value, (ast.BinOp, ast.UnaryOp)):
+      used = {n.id for n in ast.walk(node.value) if isinstance(n, ast.Name)}
+    for target in unresolved:
+      if not (isinstance(target, ast.Name) and target.id in used):
+        self.__clear_name_res_for_target(target)
 
   def __is_union_type(self, node):
     name = None
@@ -1893,6 +1916,7 @@ ast.Call(func=ast.Name)."""
 
     user_defs_copy = self.__s.user_defs.copy()
     function_returns_copy = self.__s.function_returns.copy()
+    name_res_copy = self.__s.name_res.copy()
 
     # Don't visit returns annotations if not evaluating annotations. It is only possible by setting
     # it as None since it always will be visited via the AST functions.
@@ -1904,6 +1928,7 @@ ast.Call(func=ast.Name)."""
 
     self.__s.user_defs = user_defs_copy
     self.__s.function_returns = function_returns_copy
+    self.__s.name_res = name_res_copy
     if returns_copy:
       node.returns = returns_copy
 
@@ -1968,8 +1993,10 @@ ast.Call(func=ast.Name)."""
 
   def visit_Lambda(self, node):
     user_defs_copy = self.__s.user_defs.copy()
+    name_res_copy = self.__s.name_res.copy()
     self.generic_visit(node)
     self.__s.user_defs = user_defs_copy
+    self.__s.name_res = name_res_copy
 
   def visit_Await(self, node):
     if self.__is_no_line(node.lineno):
@@ -2044,6 +2071,7 @@ ast.Call(func=ast.Name)."""
     self.__s.named_exprs = True
     self.__vvprint("named expressions", versions=[None, (3, 8)])
     self.generic_visit(node)
+    self.__clear_name_res_for_target(node.target)
 
   def visit_arguments(self, node):
     all_args = []
@@ -2078,6 +2106,17 @@ ast.Call(func=ast.Name)."""
           self.__clear_function_returns_for_target(arg.arg)
 
     self.generic_visit(node)
+
+    # Parameters have the type of their annotation, if any, and not the one of an outer name. Do
+    # this after visiting because defaults are evaluated in the enclosing scope.
+    for arg in all_args:
+      if arg:
+        name = getattr(arg, "arg", arg)
+        self.__clear_name_res_for_target(name)
+        if arg not in (node.vararg, node.kwarg) and getattr(arg, "annotation", None):
+          ann_type = self.__resolve_annotation_type(arg.annotation)
+          if ann_type is not None:
+            self.__add_name_res(name, ann_type)
 
   def visit_Nonlocal(self, node):
     if self.__is_no_line(node.lineno):
@@ -2139,6 +2178,7 @@ ast.Call(func=ast.Name)."""
     if hasattr(node, "name") and node.name is not None:
       self.__add_user_def_node(node.name)
       self.__clear_function_returns_for_target(node.name)
+      self.__clear_name_res_for_target(node.name)
 
     # Names used within `except ..:` should be detected as members being used.
     if node.type is not None:
@@ -2155,43 +2195,51 @@ ast.Call(func=ast.Name)."""
   # first! But they aren't handled in `visit_comprehension()` because they'd be evaluated twice
   # then.
 
-  def __handle_comprehensions(self, comps):
-    """Expects a list of `ast.comprehension` nodes. Returns previous user-defs."""
-    user_defs_copy = self.__s.user_defs.copy()
-    for comp in comps:
+  def __handle_comprehensions(self, node):
+    """Expects a comprehension node. Returns previous user-defs and name resolutions."""
+    scope_copy = (self.__s.user_defs.copy(), self.__s.name_res.copy())
+
+    # Visit the first iterable before clearing because it is evaluated in the enclosing scope.
+    seen_await = self.__s.seen_await
+    self.__s.line = node.lineno
+    self.visit(node.generators[0].iter)
+    self.__s.seen_await = seen_await
+
+    for comp in node.generators:
+      self.__clear_name_res_for_target(comp.target)
       for target in assign_target_walk(comp.target):
         self.__add_user_def_node(target)
-    return user_defs_copy
+    return scope_copy
 
   def visit_ListComp(self, node):
     self.__check_unpacking_in_comprehension(node.elt)
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    scope_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
-    self.__s.user_defs = user_defs_copy
+    self.__s.user_defs, self.__s.name_res = scope_copy
 
   def visit_SetComp(self, node):
     self.__check_unpacking_in_comprehension(node.elt)
     self.__s.set_comp = True
     self.__vvprint("set comprehensions", versions=[(2, 7), (3, 0)])
 
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    scope_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
-    self.__s.user_defs = user_defs_copy
+    self.__s.user_defs, self.__s.name_res = scope_copy
 
   def visit_GeneratorExp(self, node):
     self.__check_unpacking_in_comprehension(node.elt)
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    scope_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
-    self.__s.user_defs = user_defs_copy
+    self.__s.user_defs, self.__s.name_res = scope_copy
 
   def visit_DictComp(self, node):
     self.__check_unpacking_in_comprehension(node.value)
     self.__s.dict_comp = True
     self.__vvprint("dict comprehensions", versions=[(2, 7), (3, 0)])
 
-    user_defs_copy = self.__handle_comprehensions(node.generators)
+    scope_copy = self.__handle_comprehensions(node)
     self.generic_visit(node)
-    self.__s.user_defs = user_defs_copy
+    self.__s.user_defs, self.__s.name_res = scope_copy
 
   def visit_comprehension(self, node):
     if hasattr(node, "is_async") and node.is_async == 1:
@@ -2231,6 +2279,10 @@ ast.Call(func=ast.Name)."""
     if hasattr(node, "items"):
       for withitem in node.items:
         if hasattr(withitem, "optional_vars") and withitem.optional_vars is not None:
+          # Visit the expression before clearing because it can use the former type of the target.
+          self.__s.line = node.lineno
+          self.visit(withitem.context_expr)
+          self.__clear_name_res_for_target(withitem.optional_vars)
           self.__clear_function_returns_for_target(withitem.optional_vars)
           for n in assign_target_walk(withitem.optional_vars):
             self.__add_user_def_node(n)
@@ -2264,6 +2316,10 @@ ast.Call(func=ast.Name)."""
           self.__vvprint("multiple context expressions in a `with` statement with parentheses",
                          line=node.lineno, versions=[None, (3, 9)])
     elif hasattr(node, "optional_vars") and node.optional_vars is not None:  # pragma: no cover
+      # Visit the expression before clearing because it can use the former type of the target.
+      self.__s.line = node.lineno
+      self.visit(node.context_expr)
+      self.__clear_name_res_for_target(node.optional_vars)
       self.__clear_function_returns_for_target(node.optional_vars)
       for n in assign_target_walk(node.optional_vars):
         self.__add_user_def_node(n)
@@ -2456,10 +2512,14 @@ ast.Call(func=ast.Name)."""
       for n in assign_target_walk(node.target):
         self.__add_user_def_node(n)
 
+      # Visit the iterable before clearing because it can use the former type of the target.
+      self.__s.line = node.lineno
+      self.visit(node.iter)
+      self.__clear_name_res_for_target(node.target)
+
       # Check if any value of the for-iterable is a dictionary, then associate for-target variable
       # with a ditionary type such that sub-levels of the for-loop can use it for dict union merge
       # detection.
-      old_name_res = self.__s.name_res
       if hasattr(node.target, "id"):
         for tup in ast.iter_fields(node.iter):
           if tup[0] == "elts" or tup[0] == "values":
@@ -2469,7 +2529,6 @@ ast.Call(func=ast.Name)."""
 
       self.generic_visit(node)
       self.__s.seen_for -= 1
-      self.__s.name_res = old_name_res
 
       # This is to minimize false positives, though the vars lives after the scope.
       self.__s.user_defs = user_defs_copy
