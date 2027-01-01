@@ -16,7 +16,6 @@ from .utility import dotted_name, reverse_range, combine_versions, compare_requi
 STRFTIME_DIRECTIVE_REGEX = re.compile(r"%(?:[-\.\d#\s\+])*(\w)")
 BYTES_DIRECTIVE_REGEX = STRFTIME_DIRECTIVE_REGEX
 STR_27_FORMAT_REGEX = re.compile(r"(?<!{){}(?!})")
-WITH_PAREN_REGEX = re.compile(r"with[\s\\]*\(")
 
 # `AnnAssign` was added in Python 3.6. When used with `isinstance()`, an empty tuple is employed
 # such that it, correctly, fails the check on older versions.
@@ -321,14 +320,6 @@ class SourceVisitor(ast.NodeVisitor):
         return cur[col:]
       return cur  # pragma: no cover
     return None
-
-  def __get_source_lines(self, line_begin, amount):
-    res = []
-    for line in range(line_begin, line_begin + amount + 1):
-      value = self.__get_source_line(line)
-      if value is not None:
-        res.append(value)
-    return "\n".join(res)
 
   def except_star(self):
     return self.__s.except_star
@@ -2222,6 +2213,49 @@ ast.Call(func=ast.Name)."""
         self.__s.continue_in_finally = True
         self.__vvprint("continue in finally block", line=node.lineno, versions=[None, (3, 8)])
 
+  def __has_with_parentheses(self, node):
+    """Whether parentheses enclose all items of the `with` statement, as in `with (a as b):` but not
+    `with (a) as b, c:`. For `with (a):` they are part of the expression."""
+    if sys.version_info < (3, 9):
+      return False
+
+    line = self.__get_source_line(node.lineno)
+    if line is None:
+      return False  # pragma: no cover
+
+    def readline():
+      nonlocal line, lineno
+      res = line
+      lineno += 1
+      line = self.__get_source_line(lineno)
+      return "" if res is None else res + "\n"
+
+    lineno = node.lineno
+    line = line.lstrip()
+    depth = 0
+    trailing_comma = False
+    enclosed = False
+    try:
+      for token in tokenize.generate_tokens(readline):
+        if token.type in (tokenize.COMMENT, tokenize.NL):
+          continue
+        if enclosed:
+          # The end of the enclosing parentheses must be the end of the items, too.
+          return token.string == ":" and \
+            (len(node.items) > 1 or node.items[0].optional_vars is not None or trailing_comma)
+        if token.string in ("(", "[", "{"):
+          depth += 1
+        elif token.string in (")", "]", "}"):
+          depth -= 1
+          enclosed = depth == 0
+        elif depth == 0 and token.string not in ("async", "with"):
+          return False
+        if not enclosed:
+          trailing_comma = depth == 1 and token.string == ","
+    except (tokenize.TokenError, SyntaxError):  # pragma: no cover
+      pass
+    return False
+
   def __handle_with(self, node):
     if self.__is_no_line(node.lineno):  # pragma: no cover
       return
@@ -2253,15 +2287,14 @@ ast.Call(func=ast.Name)."""
         self.__vvprint("multiple context expressions in a `with` statement",
                        line=node.lineno, versions=[(2, 7), (3, 1)], plural=True)
 
-        # Check for "with (" with "with" part on the first line such that it doesn't match with
-        # "with (" further down. Note that we don't check for the ending parenthesis because that
-        # would yield a syntax error if missing anyway. This feature is supposed to work from 3.10+
-        # but it works from 3.9+.
-        lines = self.__get_source_lines(node.lineno, node.lineno + 10)
-        match = WITH_PAREN_REGEX.search(lines)
-        if match is not None and match.start() < len(lines.splitlines()[0]):
-          self.__s.with_parentheses = True
+      # This feature is supposed to work from 3.10+ but it works from 3.9+.
+      if self.__has_with_parentheses(node):
+        self.__s.with_parentheses = True
+        if len(node.items) > 1:
           self.__vvprint("multiple context expressions in a `with` statement with parentheses",
+                         line=node.lineno, versions=[None, (3, 9)])
+        else:
+          self.__vvprint("context expression in a `with` statement with parentheses",
                          line=node.lineno, versions=[None, (3, 9)])
     elif hasattr(node, "optional_vars") and node.optional_vars is not None:  # pragma: no cover
       self.__clear_function_returns_for_target(node.optional_vars)

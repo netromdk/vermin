@@ -805,6 +805,12 @@ class VerminLanguageTests(VerminTest):
   (a, b as c): pass"""],
     ["with(a, b): pass"],
     ["with    (a, b): pass"],
+    ["with ((a), (b)): pass"],
+    ["""with (  # comment :
+  a(")", [1, 2]) as b,
+
+  c,  # comment )
+): pass"""],
   ])
   def test_with_parentheses(self, source):
     visitor = self.visit(source)
@@ -812,6 +818,46 @@ class VerminLanguageTests(VerminTest):
     self.assertTrue(visitor.multi_withitem())
     self.assertTrue(visitor.with_parentheses())
     self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+  @VerminTest.skipUnlessVersion(3, 9)
+  @VerminTest.parameterized_args([
+    ["with (a as b): pass"],
+    ["with (a as b,): pass"],
+    ["with (a as (b, c)): pass"],
+    ["with ((a) as b): pass"],
+    ["with ((a, b) as c): pass"],
+    ["with (a,): pass"],
+    ["""with (
+  open('x')  # comment
+  as b
+): pass"""],
+    ["if a:\n  with (a as b): pass"],
+  ])
+  def test_with_parentheses_single_item(self, source):
+    visitor = self.visit(source)
+    self.assertTrue(visitor.with_parentheses(), source)
+    self.assertFalse(visitor.multi_withitem(), source)
+    self.assertOnlyIn((3, 9), visitor.minimum_versions())
+
+  @VerminTest.skipUnlessVersion(3, 9)
+  @VerminTest.parameterized_args([
+    [(2, 5), (3, 0), "with (a): pass"],
+    [(2, 5), (3, 0), "with (a) as b: pass"],
+    [(2, 5), (3, 0), "with (a, b) as c: pass"],
+    [(2, 5), (3, 0), "with (a).b as c: pass"],
+    [(2, 5), (3, 0), "with ((a, b)): pass"],
+    [(2, 5), (3, 0), "with (a if b else c)(d, e): pass"],
+    [(2, 7), (3, 1), "with (a), b: pass"],
+    [(2, 7), (3, 1), "with (a), (b): pass"],
+    [(2, 7), (3, 1), "with (a or b) as c, d as e: pass"],
+    [(2, 7), (3, 1), "with (a or b) as c, (d): pass"],
+    [(2, 7), (3, 1), "with a, b('with ('): pass"],
+  ])
+  def test_with_parentheses_around_expression(self, py2, py3, source):
+    # The parentheses belong to an expression instead of enclosing all items.
+    visitor = self.visit(source)
+    self.assertFalse(visitor.with_parentheses(), source)
+    self.assertEqual([py2, py3], visitor.minimum_versions(), source)
 
   @VerminTest.skipUnlessVersion(3, 9)
   def test_with_parentheses_first_match(self):
@@ -890,6 +936,8 @@ L2: multiple context expressions in a `with` statement with parentheses require 
   async with (a as b, c): pass"""],
     ["""async def foo():
   async with (a as b, c as d): pass"""],
+    ["""async def foo():
+  async   with(a as b, c as d): pass"""],
     ["""async def foo():
   async with \
   (a, b): pass"""],
