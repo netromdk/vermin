@@ -1,7 +1,9 @@
 import ast
+import io
 import re
 from collections import deque
 import sys
+import tokenize
 
 from .source_state import SourceState
 from .fstring_detector import FStringDetector
@@ -58,18 +60,6 @@ def is_valid_star_unpack(node):
   return hasattr(ast, "Starred") and isinstance(node, ast.Starred) and\
     isinstance(node.ctx, ast.Load)
 
-# `*a, b` without enclosing parentheses, like in `return *a, b`. The position of a parenthesized
-# tuple includes the parentheses, so it neither starts at its first element nor ends at its last.
-# NOTE: Misses tuples whose first element has its own parentheses and that end with a
-# parenthesized element or a trailing comma, like `return (a), *b, (c)` or `return (a), *b,`.
-def is_unparenthesized_unpacking(node):
-  if sys.version_info < (3, 8) or not isinstance(node, ast.Tuple) or\
-     not any(is_valid_star_unpack(elt) for elt in node.elts):
-    return False
-  first, last = node.elts[0], node.elts[-1]
-  return (node.lineno, node.col_offset) == (first.lineno, first.col_offset) or\
-    (node.end_lineno, node.end_col_offset) == (last.end_lineno, last.end_col_offset)
-
 def assign_target_walk(node):
   """Walker used for determining assignment target nodes. It ignores all `ast.Subscript` and
 `ast.Attribute` nodes.
@@ -86,6 +76,8 @@ class SourceVisitor(ast.NodeVisitor):
     super().__init__()
     self.__s = SourceState(config, path, source)
     self.__fstr = FStringDetector(self.__s.source)
+    self.__source = source
+    self.__utf8_lines = None
 
   def modules(self):
     return self.__s.modules
@@ -2029,8 +2021,46 @@ ast.Call(func=ast.Name)."""
     self.__vvprint("`yield from`", versions=[None, (3, 3)])
     self.generic_visit(node)
 
+  def __is_unparenthesized_unpacking(self, node):
+    """`*a, b` without enclosing parentheses, like in `return *a, b`."""
+    if sys.version_info < (3, 8) or not isinstance(node, ast.Tuple) or\
+       not any(is_valid_star_unpack(elt) for elt in node.elts):
+      return False
+    # The position of a parenthesized tuple includes its parentheses, so it neither starts at its
+    # first element nor ends at its last.
+    first, last = node.elts[0], node.elts[-1]
+    if (node.lineno, node.col_offset) == (first.lineno, first.col_offset) or\
+       (node.end_lineno, node.end_col_offset) == (last.end_lineno, last.end_col_offset):
+      return True
+
+    # Otherwise the span starts with a `(`, which can still belong to the first element, like in
+    # `return (a), *b, (c)` or `return (a), *b,`. The tuple is parenthesized only if that `(` is
+    # closed by a `)` ending the span. Positions are UTF-8 byte offsets into the source as given to
+    # `ast.parse()`, which honors a BOM or coding cookie.
+    try:
+      if self.__utf8_lines is None:
+        src = self.__source
+        if isinstance(src, bytes):
+          src = src.decode(tokenize.detect_encoding(io.BytesIO(src).readline)[0])
+        self.__utf8_lines = src.encode("utf-8").splitlines(True)
+      lines = self.__utf8_lines[node.lineno - 1:node.end_lineno]
+      lines[-1] = lines[-1][:node.end_col_offset]
+      lines[0] = lines[0][node.col_offset:]
+      span = b"".join(lines).decode("utf-8")
+      # Tokens, so that parentheses in strings and comments do not count.
+      parens = [tok[1] for tok in tokenize.generate_tokens(io.StringIO(span, None).readline)
+                if tok[0] == tokenize.OP and tok[1] in ("(", ")")]
+    except (SyntaxError, UnicodeError, tokenize.TokenError):  # pragma: no cover
+      return False
+    depth = 0
+    for paren in parens[:-1]:
+      depth += 1 if paren == "(" else -1
+      if depth == 0:
+        return True
+    return not span.endswith(")")
+
   def __check_unpacking_in_return_yield(self, node):
-    if is_unparenthesized_unpacking(node.value):
+    if self.__is_unparenthesized_unpacking(node.value):
       self.__s.unpacking_in_return_yield = True
       self.__vvprint("unparenthesized unpacking in `return`/`yield`", line=node.lineno,
                      versions=[None, (3, 8)])
@@ -2364,7 +2394,7 @@ ast.Call(func=ast.Name)."""
     if not self.__is_no_line(node.lineno):
       self.__s.seen_for += 1
 
-      if is_unparenthesized_unpacking(node.iter):
+      if self.__is_unparenthesized_unpacking(node.iter):
         self.__s.unpacking_in_for_iterable = True
         self.__vvprint("unparenthesized unpacking in `for` iterable", line=node.lineno,
                        versions=[None, (3, 9)])
