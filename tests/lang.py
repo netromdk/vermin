@@ -1145,6 +1145,101 @@ L2: multiple context expressions in a `with` statement with parentheses require 
     visitor = self.visit("d = {'a': 'b'}\ndict(**d)")
     self.assertFalse(visitor.generalized_unpacking())
 
+  @VerminTest.skipUnlessVersion(3, 8)
+  @VerminTest.parameterized_args([
+    ["def f(a, b):\n  return *a, b"],
+    ["def f(a):\n  return *a,"],
+    ["def f(a, b):\n  return *a, (b)"],
+    ["def f(a, b):\n  return (a), *b"],
+    ["def f(a, b):\n  return *a, \\\n    b"],
+    ["def f(a, b):\n\treturn *a, b"],
+    ["def f(a, b):\n  yield *a, b"],
+    ["def f(a, b):\n  x = yield *a, b"],
+    [b"\xef\xbb\xbfdef f(a, b):\n  return *a, b"],
+    [b"# coding: latin-1\ndef f(a):\n  return \"\xe9\", *a"],
+    ["def f(a, b, c):\n  return (a), *b, (c)"],
+    ["def f(a, b):\n  return (a), *b,"],
+    ["def f(a, b, c):\n  yield (a), *b, (c)"],
+    ["def f(a, b):\n  x = (yield a, *b)"],
+    ["def f(a, b, c):\n  return (a), *b, (\n    c)"],
+    ["def f(a, b, c):\n  return (a), \\\n    *b, (c)"],
+    ["def f(a, b, c):\n\treturn (a), *b, (c)"],
+    ["def f(a, b, c):\n  x = 'ééé'; return (a), *b, (c)"],
+    ["def f(b, c):\n  return (\")\"), *b, (c)"],
+    ["def f(a, b):\n  return (a), *b, \")\""],
+    ["def f(a, b, c):\n  return (f\"{')'}\"), *b, (c)"],
+    ["def f(a, b, c):\n  return (a), *b, (c  # (\n  )"],
+    [b"\xef\xbb\xbfdef f(a, b, c):\n  return (a), *b, (c)"],
+    [b"# coding: latin-1\ndef f(a, b, c):\n  x = '\xe9\xe9'; return (a), *b, (c)"],
+  ])
+  def test_unpacking_in_return_yield(self, source):
+    self.assertOnlyIn((3, 8), self.detect(source), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 9)
+  @VerminTest.parameterized_args([
+    ["for x in *a, *b:\n  pass"],
+    ["for x in *a,:\n  pass"],
+    ["for x in (*a,), *b:\n  pass"],
+    ["for x in (a), *b:\n  pass"],
+    ["for x in *a, \\\n    b:\n  pass"],
+    ["async def f(a, b):\n  async for x in *a, *b:\n    pass"],
+    [b"\xef\xbb\xbffor x in *a, *b:\n  pass"],
+    ["for x in (a), *b, (c):\n  pass"],
+    ["for x in (a), *b,:\n  pass"],
+  ])
+  def test_unpacking_in_for_iterable(self, source):
+    self.assertOnlyIn((3, 9), self.detect(source), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 5)
+  @VerminTest.parameterized_args([
+    ["def f(a, b):\n  return (*a, b)"],
+    ["def f(a, b):\n  return ( *a, b )"],
+    ["def f(a, b):\n  return (\n    *a,\n    b,\n  )"],
+    ["def f(a, b):\n  return [*a, b]"],
+    ["def f(a, b):\n  yield (*a, b)"],
+    ["for x in (*a, *b):\n  pass"],
+    ["for x in (\n    *a,\n    *b):\n  pass"],
+    ["x = *a, b"],
+    ["def f(a, b, c):\n  return ((a), *b, (c))"],
+    ["def f(a, b):\n  return (*a, *b)"],
+    ["def f(a, b):\n  yield (a, *b)"],
+    ["def f(a, b, c):\n  x = yield ((a), *b, (c))"],
+    ["for x in (a, *b):\n  pass"],
+    ["for x in ((a), *b, (c)):\n  pass"],
+    ["def f(a, b, c):\n  return (((a), *b, (c)))"],
+    ["def f(a, b, c):\n  return ((a), *b), c"],
+    ["def f(b):\n  return (\"(\", *b)"],
+    ["def f(b):\n  return ((\")\"), *b, (\"(\"))"],
+    ["def f(a, b, c):\n  return (  # )\n    (a), *b, (c)  # )\n  )"],
+    ["def f(a, b, c):\n  return ((a), \\\n    *b, (c))"],
+    ["def f(a, b, c):\n\treturn ((a), *b, (c))"],
+    ["def f(a, b, c):\n  x = 'ééé'; return ((a), *b, (c))"],
+    ["def f(b, c):\n  return (('é'), *b, ('é'))"],
+    [b"\xef\xbb\xbfdef f(a, b, c):\n  return ((a), *b, (c))"],
+    [b"# coding: latin-1\ndef f(a, b, c):\n  x = '\xe9\xe9\xe9'; return ((a), *b, (c))"],
+  ])
+  def test_parenthesized_unpacking_in_return_yield_for(self, source):
+    self.assertOnlyIn((3, 5), self.detect(source), msg=source)
+
+  @VerminTest.skipUnlessVersion(3, 9)
+  @VerminTest.parameterized_args([
+    ["def f():\n  return"],
+    ["def f(a):\n  return a"],
+    ["def f(a, b):\n  return a, b"],
+    ["def f(a, b):\n  yield a, b"],
+    ["for x in a, b:\n  pass"],
+    ["def f(a, b):\n  return *a, b  # novermin"],
+    ["def f(a, b):\n  yield *a, b  # novermin"],
+    ["for x in *a, *b:  # novermin\n  pass"],
+    ["def f(a, b, c):\n  return (a), b, (c)"],
+    ["for x in (a), b, (c):\n  pass"],
+    ["def f(a, b):\n  return (f\"{')'}\", *b, (a))"],
+  ])
+  def test_unpacking_in_return_yield_for_not_flagged(self, source):
+    visitor = self.visit(source)
+    self.assertFalse(visitor.unpacking_in_return_yield(), msg=source)
+    self.assertFalse(visitor.unpacking_in_for_iterable(), msg=source)
+
   @VerminTest.parameterized_args([
     ["*x, y = [1, 2, 3]"],
     ["a, *b = 'hello'"],

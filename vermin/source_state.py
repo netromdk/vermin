@@ -143,6 +143,11 @@ class SourceState:
     # `*x` unpacking in comprehension value expressions (PEP 798).
     self.unpacking_in_comprehension = False
 
+    # Unparenthesized unpacking in `return`/`yield` (`return *a, b`) and in a `for` iterable
+    # (`for x in *a, *b: ...`).
+    self.unpacking_in_return_yield = False
+    self.unpacking_in_for_iterable = False
+
     # `lazy import` statement (PEP 810).
     self.lazy_imports = False
 
